@@ -119,6 +119,8 @@ cog bump --minor   # 1.2.3 → 1.3.0
 cog bump --major   # 1.2.3 → 2.0.0
 ```
 
+`--from-latest-tag` suppose qu'un tag existe. Sur un repo qui n'a encore jamais été releasé, `cog check --from-latest-tag` échoue avec `unable to get any tag`, et le premier run de la CI de release casse avant même de bumper. Le workflow ci-dessous ne passe l'option que si `git describe` trouve un tag. Le premier `cog bump --auto` sans tag produit `v0.1.0`.
+
 ## Refuser un message de commit non conforme
 
 Cog peut valider le message de commit avant son enregistrement, par un hook `commit-msg` :
@@ -164,13 +166,23 @@ jobs:
           fetch-depth: 0          # obligatoire : cog calcule le bump sur tout l'historique
           persist-credentials: false
 
+      # --from-latest-tag échoue tant qu'aucun tag n'existe : le premier run valide tout l'historique
+      - name: Find the latest tag
+        id: tags
+        run: |
+          if git describe --tags --abbrev=0 >/dev/null 2>&1; then
+            echo "args=--from-latest-tag" >> "$GITHUB_OUTPUT"
+          else
+            echo "args=" >> "$GITHUB_OUTPUT"
+          fi
+
       # installe cog et configure l'identité git du commit de bump
       - uses: cocogitto/cocogitto-action@52d0023b4396897f1815648e553db2ab8d782f3a # v4.2.0
         with:
           git-user: github-actions[bot]
           git-user-email: github-actions[bot]@users.noreply.github.com
           command: check
-          args: --from-latest-tag   # ne valide que les commits depuis le dernier tag
+          args: ${{ steps.tags.outputs.args }}   # ne valide que les commits depuis le dernier tag
 
       # cog renvoie 0 quand aucun commit ne justifie de bump : une erreur fait échouer le job
       - name: Bump version
