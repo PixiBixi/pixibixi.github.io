@@ -198,6 +198,19 @@ jobs:
       - uses: zizmorcore/zizmor-action@3dc1ecc9bcb9e94e9b2c709687979e1298497054 # v0.6.2
 ```
 
+Sur un repo privé, ce workflow échoue à 2 endroits. Avec `permissions: {}` et seulement `security-events: write`, le job n'a plus `contents: read` et le checkout répond `Repository not found`. L'upload SARIF vers l'onglet Security demande GitHub Advanced Security, payant sur un repo privé. On donne `contents: read` et on remplace le SARIF par des annotations dans la PR :
+
+```yaml title="Variante pour un repo privé"
+    permissions:
+      contents: read
+    steps:
+      # ... checkout ...
+      - uses: zizmorcore/zizmor-action@3dc1ecc9bcb9e94e9b2c709687979e1298497054 # v0.6.2
+        with:
+          advanced-security: false   # pas de SARIF, donc pas besoin de GHAS
+          annotations: true          # findings affichés sur le diff de la PR
+```
+
 !!! tip "Faire tourner zizmor en local"
     `uvx zizmor .github/workflows/` (ou `pipx run zizmor`) donne le même verdict avant de committer.
 
@@ -407,6 +420,14 @@ Pour une image OCI, la provenance s'attache au digest et non à un fichier. L'op
 ```
 
 Le `subject-name` doit être en minuscules, car GHCR refuse les majuscules. Depuis la v1.1.2 d'`actions/attest` (mai 2024), l'action s'en charge avec `push-to-registry: true` en appelant `subjectFromInputs` avec `downcaseName: inputs.pushToRegistry`. Avec `push-to-registry: false`, la conversion n'est pas appliquée et le nom doit être écrit en minuscules à la main.
+
+GitHub refuse l'attestation sur un repo privé qui appartient à un compte personnel : le step échoue avec `Feature not available for user-owned private repositories`, alors que l'image est déjà poussée. Pour garder le même workflow le jour où le repo passe public, on conditionne le step (et celui qui prépare son `subject-name`) à la visibilité :
+
+```yaml
+      - name: Attest build provenance
+        if: github.event.repository.visibility == 'public'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+```
 
 La vérification côté utilisateur tient en une commande par type d'artefact, à condition de ne pas s'arrêter à `--repo` :
 
