@@ -1,6 +1,6 @@
 ---
 title: "Wiki SRE : Kubernetes, Linux, Terraform, Cloud"
-description: Wiki SRE/Platform Engineer - Linux, Kubernetes, Cloud, CI/CD, Monitoring. 226 articles pratiques en français.
+description: Wiki SRE/Platform Engineer - Linux, Kubernetes, Cloud, CI/CD, Monitoring. Plus de 250 articles pratiques en français.
 template: home.html
 ---
 
