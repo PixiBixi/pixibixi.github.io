@@ -78,10 +78,8 @@ Côté maintenance, selfoss tient à une seule personne sur son temps libre : de
         access_log /var/log/nginx/rss.access.log;
         error_log /var/log/nginx/rss.error.log;
 
-        location ~* \.(gif|jpg|png)$ {
-            expires 30d;
-        }
         location ~ ^/(favicons|thumbnails)/.*$ {
+            expires 30d;
             try_files $uri /data/$uri;
         }
         location ~* ^/(data\/logs|data\/sqlite|config\.ini|\.ht) {
