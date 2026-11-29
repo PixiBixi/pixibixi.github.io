@@ -42,7 +42,7 @@
   </url>
   <url>
     <loc>https://wiki.jdelgado.fr/automation/terraform/terragrunt/</loc>
-    <lastmod>2026-09-23</lastmod>
+    <lastmod>2026-11-29</lastmod>
   </url>
   <url>
     <loc>https://wiki.jdelgado.fr/automation/terraform/tools/</loc>
@@ -54,19 +54,19 @@
   </url>
   <url>
     <loc>https://wiki.jdelgado.fr/ci-cd/github/cocogitto/</loc>
-    <lastmod>2026-11-28</lastmod>
+    <lastmod>2026-11-29</lastmod>
   </url>
   <url>
     <loc>https://wiki.jdelgado.fr/ci-cd/github/go-ci/</loc>
-    <lastmod>2026-11-08</lastmod>
+    <lastmod>2026-11-29</lastmod>
   </url>
   <url>
     <loc>https://wiki.jdelgado.fr/ci-cd/github/goreleaser/</loc>
-    <lastmod>2026-11-08</lastmod>
+    <lastmod>2026-11-29</lastmod>
   </url>
   <url>
     <loc>https://wiki.jdelgado.fr/ci-cd/github/hardening/</loc>
-    <lastmod>2026-11-28</lastmod>
+    <lastmod>2026-11-29</lastmod>
   </url>
   <url>
     <loc>https://wiki.jdelgado.fr/ci-cd/github/renovate-config/</loc>
@@ -74,7 +74,7 @@
   </url>
   <url>
     <loc>https://wiki.jdelgado.fr/ci-cd/github/renovate-gomod/</loc>
-    <lastmod>2026-10-25</lastmod>
+    <lastmod>2026-11-29</lastmod>
   </url>
   <url>
     <loc>https://wiki.jdelgado.fr/ci-cd/gitlab/cli/</loc>
@@ -98,7 +98,7 @@
   </url>
   <url>
     <loc>https://wiki.jdelgado.fr/ci-cd/hooks/prek/</loc>
-    <lastmod>2026-11-04</lastmod>
+    <lastmod>2026-11-29</lastmod>
   </url>
   <url>
     <loc>https://wiki.jdelgado.fr/cloud/</loc>
@@ -114,15 +114,15 @@
   </url>
   <url>
     <loc>https://wiki.jdelgado.fr/cloud/aws/glossaire/</loc>
-    <lastmod>2026-08-22</lastmod>
+    <lastmod>2026-11-29</lastmod>
   </url>
   <url>
     <loc>https://wiki.jdelgado.fr/cloud/azure/aks_limitations/</loc>
-    <lastmod>2026-03-12</lastmod>
+    <lastmod>2026-11-29</lastmod>
   </url>
   <url>
     <loc>https://wiki.jdelgado.fr/cloud/azure/ephemeral_disks/</loc>
-    <lastmod>2026-08-22</lastmod>
+    <lastmod>2026-11-29</lastmod>
   </url>
   <url>
     <loc>https://wiki.jdelgado.fr/cloud/azure/misc_commands/</loc>
@@ -254,7 +254,7 @@
   </url>
   <url>
     <loc>https://wiki.jdelgado.fr/hardware/hdd/wd/fix_hdd/</loc>
-    <lastmod>2026-03-12</lastmod>
+    <lastmod>2026-11-29</lastmod>
   </url>
   <url>
     <loc>https://wiki.jdelgado.fr/hardware/nic/mellanox/identify_and_upgrade_firmware/</loc>
@@ -282,7 +282,7 @@
   </url>
   <url>
     <loc>https://wiki.jdelgado.fr/hypervisor/esxi/upload_iso_cli/</loc>
-    <lastmod>2026-10-26</lastmod>
+    <lastmod>2026-11-29</lastmod>
   </url>
   <url>
     <loc>https://wiki.jdelgado.fr/hypervisor/esxi/commands/network/</loc>
@@ -290,7 +290,7 @@
   </url>
   <url>
     <loc>https://wiki.jdelgado.fr/hypervisor/esxi/misc/shell_access/</loc>
-    <lastmod>2026-04-20</lastmod>
+    <lastmod>2026-11-29</lastmod>
   </url>
   <url>
     <loc>https://wiki.jdelgado.fr/hypervisor/proxmox/bootstrap_pve/</loc>
@@ -330,7 +330,7 @@
   </url>
   <url>
     <loc>https://wiki.jdelgado.fr/kubernetes/argocd/sync_options/</loc>
-    <lastmod>2026-11-08</lastmod>
+    <lastmod>2026-11-29</lastmod>
   </url>
   <url>
     <loc>https://wiki.jdelgado.fr/kubernetes/argocd/sync_waves/</loc>
@@ -362,7 +362,7 @@
   </url>
   <url>
     <loc>https://wiki.jdelgado.fr/kubernetes/deployment/gomaxprocs_gomemlimit_kubernetes/</loc>
-    <lastmod>2026-11-08</lastmod>
+    <lastmod>2026-11-29</lastmod>
   </url>
   <url>
     <loc>https://wiki.jdelgado.fr/kubernetes/deployment/local_image_cache/</loc>
@@ -522,7 +522,7 @@
   </url>
   <url>
     <loc>https://wiki.jdelgado.fr/linux/fundamentals/curl/</loc>
-    <lastmod>2026-10-13</lastmod>
+    <lastmod>2026-11-29</lastmod>
   </url>
   <url>
     <loc>https://wiki.jdelgado.fr/linux/fundamentals/vim/</loc>
@@ -534,7 +534,7 @@
   </url>
   <url>
     <loc>https://wiki.jdelgado.fr/linux/misc/convert_bin_to_iso/</loc>
-    <lastmod>2026-08-23</lastmod>
+    <lastmod>2026-11-29</lastmod>
   </url>
   <url>
     <loc>https://wiki.jdelgado.fr/linux/misc/find_kernel_options/</loc>
@@ -766,7 +766,7 @@
   </url>
   <url>
     <loc>https://wiki.jdelgado.fr/monitoring/lgtm/loki_alerting/</loc>
-    <lastmod>2026-11-11</lastmod>
+    <lastmod>2026-11-29</lastmod>
   </url>
   <url>
     <loc>https://wiki.jdelgado.fr/monitoring/lgtm/netobserv/</loc>
@@ -778,11 +778,11 @@
   </url>
   <url>
     <loc>https://wiki.jdelgado.fr/monitoring/lgtm/simple_monitoring_stack/</loc>
-    <lastmod>2026-10-25</lastmod>
+    <lastmod>2026-11-29</lastmod>
   </url>
   <url>
     <loc>https://wiki.jdelgado.fr/monitoring/lgtm/thanos-cache/</loc>
-    <lastmod>2026-11-04</lastmod>
+    <lastmod>2026-11-29</lastmod>
   </url>
   <url>
     <loc>https://wiki.jdelgado.fr/monitoring/lgtm/thanos-query-concurrency/</loc>
@@ -794,7 +794,7 @@
   </url>
   <url>
     <loc>https://wiki.jdelgado.fr/monitoring/lgtm/thanos/</loc>
-    <lastmod>2026-11-08</lastmod>
+    <lastmod>2026-11-29</lastmod>
   </url>
   <url>
     <loc>https://wiki.jdelgado.fr/monitoring/lgtm/tips_lgtm/</loc>
@@ -810,7 +810,7 @@
   </url>
   <url>
     <loc>https://wiki.jdelgado.fr/monitoring/logs/log-collectors/</loc>
-    <lastmod>2026-11-23</lastmod>
+    <lastmod>2026-11-29</lastmod>
   </url>
   <url>
     <loc>https://wiki.jdelgado.fr/networking/</loc>
@@ -1006,11 +1006,11 @@
   </url>
   <url>
     <loc>https://wiki.jdelgado.fr/selfhost/nextcloud/</loc>
-    <lastmod>2026-11-04</lastmod>
+    <lastmod>2026-11-29</lastmod>
   </url>
   <url>
     <loc>https://wiki.jdelgado.fr/selfhost/selfoss/</loc>
-    <lastmod>2026-11-05</lastmod>
+    <lastmod>2026-11-29</lastmod>
   </url>
   <url>
     <loc>https://wiki.jdelgado.fr/selfhost/sonerezh/</loc>
@@ -1058,15 +1058,15 @@
   </url>
   <url>
     <loc>https://wiki.jdelgado.fr/web/haproxy/operations/</loc>
-    <lastmod>2026-11-01</lastmod>
+    <lastmod>2026-11-29</lastmod>
   </url>
   <url>
     <loc>https://wiki.jdelgado.fr/web/haproxy/overview/</loc>
-    <lastmod>2026-11-01</lastmod>
+    <lastmod>2026-11-29</lastmod>
   </url>
   <url>
     <loc>https://wiki.jdelgado.fr/web/haproxy/performance_tuning/</loc>
-    <lastmod>2026-11-01</lastmod>
+    <lastmod>2026-11-29</lastmod>
   </url>
   <url>
     <loc>https://wiki.jdelgado.fr/web/mail/exim_manage_dkim/</loc>
@@ -1102,7 +1102,7 @@
   </url>
   <url>
     <loc>https://wiki.jdelgado.fr/web/varnish/config/</loc>
-    <lastmod>2026-11-08</lastmod>
+    <lastmod>2026-11-29</lastmod>
   </url>
   <url>
     <loc>https://wiki.jdelgado.fr/web/wordpress/migrate_wordpress_sql/</loc>
