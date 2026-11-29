@@ -108,7 +108,9 @@ sub vcl_recv {
         if (client.ip !~ purge) {
             return (synth(405, "This IP is not allowed to send PURGE requests."));
         }
-        return (purge);
+        # A ban hits every X-Device variant, return (purge) only hits the hash of the current request
+        ban("req.http.host == " + req.http.host + " && req.url == " + req.url);
+        return (synth(200, "Banned"));
     }
 
     # Feeds, admin, login, uploads and xmlrpc
@@ -185,7 +187,7 @@ sub vcl_deliver {
 Quelques différences avec le gist d'origine :
 
 - Plus de `set req.http.X-Forwarded-For = client.ip` : Varnish ajoute déjà `client.ip` à `X-Forwarded-For`, et l'écraser perd l'IP réelle derrière un load balancer
-- La purge se fait directement dans `vcl_recv` avec `return (purge)`, plus besoin de `vcl_hit`/`vcl_miss`. Sans ce bloc, le builtin répond 501 à toute méthode `PURGE`
+- La purge se fait directement dans `vcl_recv` avec un `ban`, plus besoin de `vcl_hit`/`vcl_miss`. Un `return (purge)` ne viserait que la variante desktop (le hash de la requête PURGE n'inclut pas `X-Device` sans User-Agent mobile), le `ban` invalide les 3 variantes. Sans ce bloc, le builtin répond 501 à toute méthode `PURGE`
 - `vcl_pipe`, `vcl_pass`, `vcl_init` et `vcl_fini` faisaient ce que fait déjà le builtin, on les retire
 
 On teste la purge depuis le serveur :
