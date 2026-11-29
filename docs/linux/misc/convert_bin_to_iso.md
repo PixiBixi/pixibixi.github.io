@@ -30,7 +30,7 @@ Si la réponse est `data`, c'est une image en secteurs bruts et il faut converti
 
 ```bash
 apt install iat
-iat source.bin source.iso
+iat -i source.bin -o source.iso --iso
 ```
 
 C'est le cas le plus simple et celui qui marche pour une image de données à piste unique.
@@ -63,7 +63,7 @@ FILE "image.bin" BINARY
 CloneCD produit un trio `.img` + `.ccd` + `.sub` et le `.img` est parfois renommé en `.bin`. Dans ce cas, ni `iat` ni `bchunk` ne donnent un résultat correct :
 
 ```bash
-apt install ccd2iso
+apt install ccd2iso  # Ubuntu seulement, sur Debian il faut compiler les sources
 ccd2iso image.img image.iso
 ```
 
@@ -82,10 +82,16 @@ Si le montage échoue avec `wrong fs type, bad option, bad superblock`, la conve
 
 ## Sur macOS et Windows
 
-Sur macOS, `hdiutil` fait la conversion nativement, sans rien installer :
+Sur macOS, `iat` et `bchunk` sont dans Homebrew et marchent comme sous Linux :
 
 ```bash
-hdiutil convert image.bin -format UDTO -o image
+brew install iat bchunk
+```
+
+`hdiutil convert` ne remplace pas ces outils : il rejette l'extension `.bin` et les secteurs bruts de 2352 octets (`image not recognised`). Il ne sert que sur une image déjà en ISO 9660, qu'on renomme d'abord en `.iso` :
+
+```bash
+hdiutil convert image.iso -format UDTO -o image
 mv image.cdr image.iso
 ```
 
