@@ -10,7 +10,7 @@ tags:
 
 Passé une dizaine d'environnements, un repo Terraform devient un exercice de copier-coller : le même bloc `backend`, le même `provider google`, les mêmes `required_providers` dupliqués partout et le jour où on change de bucket de state il faut ouvrir 40 fichiers. Terragrunt règle ce problème en générant ces fichiers et il en amène de nouveaux dès qu'on branche les units entre elles.
 
-Les exemples ci-dessous sont sur Terragrunt 1.x, où la CLI a été refondue : `run-all` cède la place à `terragrunt run --all` et `render-json` à `terragrunt render --json -w`. Les anciennes formes sont **dépréciées, pas supprimées** : elles marchent encore avec un warning, et la politique annoncée est de les garder au moins jusqu'à la 2.0, un strict control permettant d'opter pour le comportement cassant plus tôt. Un tutoriel qui parle de `run-all` date d'avant, mais son code tourne toujours.
+Les exemples ci-dessous sont sur Terragrunt 1.x, où la CLI a été refondue : `run-all` cède la place à `terragrunt run --all` et `render-json` à `terragrunt render --json -w`. Les anciennes formes ont **disparu** : sur 1.1.6, `run-all`, `render-json`, `hclfmt` ou `plan-all` échouent avec `unknown command`. Un tutoriel qui parle de `run-all` date d'avant, et son code ne tourne plus tel quel.
 
 ## Une arborescence par blast radius
 
@@ -147,7 +147,7 @@ En `shallow`, *mocks will only be used where the output does not already exist i
 
 ## Ordonner sans lire d'output
 
-Quand on a juste besoin qu'une unit passe avant une autre, sans en récupérer quoi que ce soit, `dependency` est le mauvais outil : il va faire tourner un `terraform output` pour rien à chaque parse. 2 options plus légères :
+Quand on a juste besoin qu'une unit passe avant une autre, sans en récupérer quoi que ce soit, `dependency` est le mauvais outil : il lit les outputs pour rien à chaque parse (un `terraform output` avant la 1.2.0, une lecture directe du state sur S3, GCS et Azure depuis). 2 options plus légères :
 
 ```hcl
 # Ordre seul, pas de lecture d'output
@@ -186,7 +186,7 @@ terragrunt run --all --filter '...[main...HEAD]' -- plan
 
 Attention aux 2 syntaxes qui se ressemblent. Le `**` est la récursion de chemin : *globs used in path-based expressions will not recursively match nested directories unless you use the `**` wildcard*. Le `...` est tout autre chose, c'est l'opérateur de traversée de graphe, et sa position décide du sens : **après** une cible il ajoute ses dépendances, **avant** une cible il ajoute ce qui dépend d'elle.
 
-Ça change la lecture de `--filter-affected`, qui n'est qu'un raccourci pour `[<branche par défaut>...HEAD]` et ne matche que les units dont le `terragrunt.hcl` a été modifié, ajouté ou supprimé. Les **dépendantes ne sont pas incluses** : toucher au VPC ne replanifie pas ce qui s'y branche tant qu'on n'a pas préfixé l'expression par `...`.
+Ça change la lecture de `--filter-affected`, qui n'est qu'un raccourci pour `[<branche par défaut>...HEAD]` et matche les units dont un fichier a été modifié, ajouté ou supprimé (`terragrunt.hcl` ou un `main.tf` à côté), ainsi que celles qui lisent un fichier modifié. Les **dépendantes ne sont pas incluses** : toucher au VPC ne replanifie pas ce qui s'y branche tant qu'on n'a pas préfixé l'expression par `...`.
 
 Les autres flags qui servent réellement en CI :
 

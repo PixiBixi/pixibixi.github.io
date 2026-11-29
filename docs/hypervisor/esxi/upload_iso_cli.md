@@ -20,10 +20,11 @@ tags:
     5e94e6b0-a3e573e4-89f5-a81e84f120ab  5e94e6de-fe55fd96-82de-a81e84f120ab  SSD                                  e9156572-a7b7f9e4-723f-31781f79407c
     ```
 
-3. Une fois choisis le datastore, nous lançons le téléchargement
+3. Une fois le datastore choisi, nous nous plaçons dedans et nous lançons le téléchargement
 
     ```bash
-    [root@sd-138937:/vmfs/volumes] wget http://ftp.rezopole.net/centos/7.7.1908/isos/x86_64/CentOS-7-x86_64-NetInstall-1908.iso
+    [root@sd-138937:~] cd /vmfs/volumes/datastore1
+    [root@sd-138937:/vmfs/volumes/datastore1] wget https://vault.centos.org/7.7.1908/isos/x86_64/CentOS-7-x86_64-NetInstall-1908.iso
     ```
 
 </div>

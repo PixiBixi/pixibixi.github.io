@@ -269,11 +269,11 @@ Receive garde la head de sa TSDB en mémoire, donc sa consommation ne suit pas l
 
 On ne plafonne pas cette RAM, on agit sur ce qui la fait grossir.
 
-Le levier le moins cher reste de réduire le nombre de séries. Le `write_relabel_configs` vu plus haut agit avant l'ingestion donc il ne coûte rien et le `head_series_limit` par tenant plafonne ensuite ce qu'un cluster peut pousser.
+Le levier le moins cher reste de réduire le nombre de séries. Le `write_relabel_configs` vu plus haut agit avant l'ingestion donc il ne coûte rien et le `head_series_limit` par tenant plafonne ensuite ce qu'un cluster peut pousser, à condition que Receive tourne en mode routeur (donc avec un hashring).
 
 Vient ensuite le sharding du hashring. `hashmod` répartit déjà les séries sur tous les receivers, ce que Ketama apporte c'est la stabilité quand le pool bouge : la doc le présente comme *a consistent hashing scheme which enables stable scaling of Receivers without the drawbacks of the hashmod algorithm*. Avec `hashmod`, ajouter un pod redistribue une grande partie des séries et provoque un pic mémoire sur tout le monde. C'est le nombre de pods qui fait baisser la RAM par pod, Ketama est ce qui permet de changer ce nombre sans douleur.
 
-Le plus structurant est de séparer le routing de l'ingestion. Quand `--receive.local-endpoint` n'est pas défini, un Receive tourne en mode routeur pur et transmet les écritures sans rien stocker localement. On peut alors poser beaucoup de routeurs légers devant peu d'ingesters et ne payer de la RAM que sur ces derniers.
+Le plus structurant est de séparer le routing de l'ingestion. Quand un hashring est configuré mais que `--receive.local-endpoint` n'est pas défini, un Receive tourne en mode routeur pur et transmet les écritures sans rien stocker localement. Sans hashring, il ingère tout en local. On peut alors poser beaucoup de routeurs légers devant peu d'ingesters et ne payer de la RAM que sur ces derniers.
 
 !!! warning "Ce qu'on n'active pas sans raison"
     Les caches de postings étendus (`--tsdb.head.expanded-postings-cache-size` et son
@@ -441,13 +441,13 @@ On recommande donc de découper la store gateway en 3 shards par timerange, avec
 Les 2 flags sont négatifs et se lisent à l'envers de ce qu'on croit. `--min-time` est la borne la plus ancienne, donc le nombre le plus grand en valeur absolue. `--max-time` est la plus récente.
 
 ```yaml
-# shard 0 : le dernier jour, le chaud, sollicité en continu
+# shard 0 : le dernier jour, le chaud, sollicité en continu (1 item par flag)
 - --min-time=-26h
-  --max-time=-3h
+- --max-time=-3h
 
 # shard 1 : de 1 jour à 1 semaine
 - --min-time=-8d
-  --max-time=-23h
+- --max-time=-23h
 
 # shard 2 : tout ce qui est plus vieux qu'une semaine
 - --max-time=-6d
@@ -531,7 +531,7 @@ Côté ingestion c'est plus intéressant financièrement, parce que Receive est 
 # --receive.limits-config-file
 write:
   global:
-    # sans meta-monitoring, head_series_limit reste inerte
+    # sans meta-monitoring ni hashring (mode routeur), head_series_limit reste inerte
     meta_monitoring_url: "http://prometheus.monitoring:9090"
   default:
     request:
@@ -547,7 +547,9 @@ write:
 !!! warning "head_series_limit n'est pas une barrière étanche"
     Il a besoin d'une meta-monitoring, c'est-à-dire d'un endpoint compatible Prometheus
     Query API que Receive interroge toutes les 15 secondes pour connaître le nombre de
-    séries actives par tenant. Si cet endpoint est injoignable, Receive **arrête de limiter**
+    séries actives par tenant. Il n'est de toute façon instancié qu'en mode Router ou
+    RouterIngestor : sans hashring, Receive est `IngestorOnly` et la limite est ignorée sans
+    warning. Si cet endpoint est injoignable, Receive **arrête de limiter**
     et se contente de logger. La donnée étant par nature en retard, on dépasse toujours un
     peu la limite et la fonctionnalité est marquée expérimentale.
 
@@ -694,7 +696,7 @@ plein tarif.
 
 Thanos Receive sait faire du hashring et de la réplication. Le chart sait le déployer, en opt-in par stack, avec le `receive-controller` et la ConfigMap de hashring.
 
-Il n'est activé nulle part : ni le `receive-controller` ni le hashring ne sont déployés aujourd'hui, sur aucune stack. **Le facteur de réplication réel est de 1.**
+Il n'est activé nulle part : ni le `receive-controller` ni le hashring ne sont déployés aujourd'hui, sur aucune stack. **Le facteur de réplication réel est de 1**, et le `head_series_limit` vu plus haut n'a aucun effet tant qu'il n'y a pas de hashring.
 
 La résilience ne repose donc pas sur la duplication de l'ingestion, mais sur 2 autres choses : la rétention locale de la TSDB (12 heures de head) et l'upload continu vers l'object storage. Si un receive tombe, on perd la fenêtre non uploadée de ce tenant, pas l'historique.
 

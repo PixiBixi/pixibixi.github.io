@@ -25,11 +25,12 @@ loki:
       local:
         directory: /var/loki/rules
     wal:
-      dir: "/var/loki/wal-dir"
+      dir: "/var/loki/ruler-wal"
     remote_write:
       enabled: true
-      client:
-        url: http://prometheus-server.dyn-tools.svc.cluster.local/api/v1/write
+      clients:
+        prometheus:
+          url: http://prometheus-server.dyn-tools.svc.cluster.local/api/v1/write
 ```
 
 Dans ce bloc de configuration, nous définissons en réalité plusieurs paramètres non directement liés à Alertmanager:
@@ -40,8 +41,8 @@ Dans ce bloc de configuration, nous définissons en réalité plusieurs paramèt
 * `enable_alertmanager_v2` car nous utilisons un Alertmanager récent :)
 * `storage` et subéquent car nous utilisons des règles locales.
   * Dans un monde optimal, nous aurions du utiliser un backed remote type S3
-* `wal.dir` le chart Helm a un bug qui nous force à override la valeur
-* `remote_write` et subséquent pour envoyer nos records à Prometheus (ou VictoriaMetrics...)
+* `wal.dir` le défaut de Loki est un chemin relatif (`ruler-wal`), les vieux charts Helm ne le surchargeaient pas, d'où l'override. Les charts récents définissent déjà `/var/loki/ruler-wal`
+* `remote_write` et subséquent pour envoyer nos records à Prometheus (ou VictoriaMetrics...). `clients` (une map) remplace `client`, déprécié depuis Loki 2.7 et retiré de la branche main, pas encore d'une release v3.x
 
 Nous avons maintenant besoin de créer les règles Loki et différents éléments liés à Kubernetes dans un fichier `loki-rules.yaml`:
 
@@ -88,20 +89,21 @@ kubectl rollout restart statefulset loki-backend
 Enfin, nous montons les différents volumes
 
 ```yaml title="Helm: Loki Volumes"
-loki:
-  backend:
-    extraVolumeMounts:
-    - name: rules
-      mountPath: "/var/loki/rules/fake"
-    - name: loki-wal-dir
-      mountPath: "/var/loki/wal-dir"
-    extraVolumes:
-    - name: rules
-      configMap:
-        name: loki-alerting-rules
-    - name: loki-wal-dir
-      emptyDir: {}
+backend:
+  extraVolumeMounts:
+  - name: rules
+    mountPath: "/var/loki/rules/fake"
+  - name: loki-wal-dir
+    mountPath: "/var/loki/ruler-wal"
+  extraVolumes:
+  - name: rules
+    configMap:
+      name: loki-alerting-rules
+  - name: loki-wal-dir
+    emptyDir: {}
 ```
+
+`backend` est une clé de premier niveau du chart, pas un enfant de `loki`. Le dernier segment de `/var/loki/rules/fake` est l'ID du tenant : `fake` ne vaut que si `auth_enabled: false`. Avec l'auth activée (le défaut du chart), on met l'ID de son tenant à la place.
 
 ## Voir aussi
 

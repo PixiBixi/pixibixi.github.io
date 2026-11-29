@@ -27,7 +27,7 @@ require (
 )
 ```
 
-Les 2 majeures cohabitent, aucun fichier `.go` n'a bougé et le binaire livré est toujours construit sur la v13. `go mod why` le confirme, et sort en code non nul :
+Les 2 majeures cohabitent, aucun fichier `.go` n'a bougé et le binaire livré est toujours construit sur la v13. `go mod why` le confirme, mais attention il sort en code 0, donc un script doit tester la sortie (`rg 'does not need'`) :
 
 ```console
 $ go mod why -m github.com/akamai/AkamaiOPEN-edgegrid-golang/v14
@@ -109,7 +109,7 @@ La PR n'est plus ouverte qu'après avoir coché la case dans le dependency dashb
 
 La directive `go` du `go.mod` veut dire « compatible avec cette version ou une plus récente ». Une dépendance qui monte la sienne au-dessus de la nôtre n'est plus utilisable tant qu'on n'a pas bumpé la nôtre, et Renovate la propose quand même par défaut. L'option qui a l'air faite pour ça est `constraintsFiltering: "strict"`, et elle ne fait pas ce que son nom laisse croire.
 
-Le manager convertit d'abord notre directive en plage semver, réduite à la mineure :
+Le manager convertit d'abord notre directive en plage semver, réduite à la mineure. Ce qui suit décrit Renovate de 43.155.0 à 44.179.1, la plage était alors `~` :
 
 ```ts title="lib/modules/manager/gomod/extract.ts"
 const parts = goDirective.split('.');
@@ -119,7 +119,9 @@ return {
 };
 ```
 
-En mode `strict`, le datasource lit ensuite la directive `go` du `go.mod` de chaque release et ne garde que celles qui tombent dans cette plage. Avec `go 1.27.1`, la plage vaut `~1.27.x`, donc une release qui demande `go 1.26.0` est rejetée alors qu'elle compile très bien en 1.27. Seules passent les releases qui déclarent notre mineure et celles qui n'ont pas de directive du tout, c'est-à-dire presque aucune. Sur kubectl-klens, le log debug d'un dry-run local (`renovate --platform=local --dry-run=lookup`) le montre :
+Depuis 44.179.2 la plage est `<=${parts[0]}.${parts[1]}.x` : elle accepte notre mineure et les plus anciennes, et rejette seulement les releases qui exigent une mineure plus récente. Le filtre fait alors ce que la doc promet, et le reste de la section ne vaut que pour les versions antérieures.
+
+En mode `strict`, le datasource lit ensuite la directive `go` du `go.mod` de chaque release et ne garde que celles qui tombent dans cette plage. Jusqu'à 44.179.1, avec `go 1.27.1`, la plage valait `~1.27.x`, donc une release qui demande `go 1.26.0` est rejetée alors qu'elle compile très bien en 1.27. Seules passent les releases qui déclarent notre mineure et celles qui n'ont pas de directive du tout, c'est-à-dire presque aucune. Sur kubectl-klens, avec une version antérieure à 44.179.2, le log debug d'un dry-run local (`renovate --platform=local --dry-run=lookup`) le montre :
 
 ```text title="log debug, extrait"
 Filtered out 61 non-matching releases out of 61 total for golang.org/x/net
@@ -129,7 +131,7 @@ Filtered out 650 non-matching releases out of 652 total for k8s.io/api
 
 Rien n'échoue, aucune issue n'est ouverte et le dependency dashboard liste simplement les modules sans mise à jour. Sur ce dépôt, `golang.org/x/net` est resté 5 semaines en v0.58.0 alors que 3 versions étaient sorties, jusqu'à ce que govulncheck remonte 5 advisories HTTP/2 corrigées en v0.60.0.
 
-Le défaut `none` est donc le bon. Une release qui exige une Go plus récente se voit dans la PR elle-même, parce que le `go.mod` du diff remonte notre directive `go`, et l'automerge n'agit que sur une CI verte. Le contrôle a lieu à la relecture de la PR, ce que le filtre promettait sans le tenir.
+Sur ces versions, le défaut `none` était donc le bon. Une release qui exige une Go plus récente se voit dans la PR elle-même, parce que le `go.mod` du diff remonte notre directive `go`, et l'automerge n'agit que sur une CI verte. Le contrôle a lieu à la relecture de la PR, ce que le filtre promettait sans le tenir.
 
 L'app Mend, qui tourne en `binarySource=install`, lit la même directive autrement quand elle choisit la Go qui exécute ses commandes : elle prend la dernière `1.x` compatible et lit `go 1.22` comme `^1.22`, pas comme `=1.22`. Pour l'exécution, la directive est un plancher et jamais un pin.
 

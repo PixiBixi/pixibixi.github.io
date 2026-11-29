@@ -393,7 +393,7 @@ global
 
 Le handshake TLS est l'opération la plus coûteuse en CPU. Le type de certificat fait varier d'un facteur 15 à 40 le nombre de handshakes par seconde qu'un HAProxy absorbe.
 
-| Certificat | C4a (ARM Axion) | C4d (x86 Emerald Rapids) |
+| Certificat | C4a (ARM Axion) | C4d (x86 AMD EPYC Turin) |
 | ---------- | --------------- | ------------------------ |
 | ECDSA P-256 | ~50 900 sign/s | ~69 200 sign/s |
 | RSA 2048 | ~1 261 sign/s | ~4 629 sign/s |
@@ -469,7 +469,7 @@ http-request wait-for-handshake if !{ method GET HEAD OPTIONS }
 
 Le débit de chiffrement sur des blocs de 16 KB (`openssl speed -evp`) donne :
 
-| Cipher | C4a (ARM Axion) | C4d (x86 Emerald Rapids) |
+| Cipher | C4a (ARM Axion) | C4d (x86 AMD EPYC Turin) |
 | ------ | --------------- | ------------------------ |
 | AES-128-GCM | 7,24 GB/s | 20,99 GB/s |
 | AES-256-GCM | 6,14 GB/s | 18,39 GB/s |
@@ -1007,7 +1007,7 @@ Cette config ne pose pas `tune.bufsize` et garde le défaut de 16 KB. Avec `maxc
 
 ## Mesurer avant de tuner
 
-Sans monitoring, le tuning se fait à l'aveugle. Un ensemble de recording rules et d'alertes Prometheus pour HAProxy est disponible sur [rules.jdelgado.fr](https://rules.jdelgado.fr/#alerts/haproxy.rules.yml) (40 alertes, 20 recording rules).
+Sans monitoring, le tuning se fait à l'aveugle. Un ensemble de recording rules et d'alertes Prometheus pour HAProxy est disponible sur [rules.jdelgado.fr](https://rules.jdelgado.fr/#alerts/haproxy.rules.yml) (50 alertes, 23 recording rules).
 
 Ces alertes sont les plus utiles pour le tuning :
 
@@ -1019,7 +1019,7 @@ Ces alertes sont les plus utiles pour le tuning :
 | `HAProxyProcessIdleLow` | <10% idle | CPU HAProxy saturé, ajouter des threads ou des replicas |
 | `HAProxyProcessPoolFailures` | >0 | Échec d'allocation mémoire (OOM, `tune.bufsize` trop grand ou RAM insuffisante) |
 | `HAProxyProcessSslConnectionsSaturation` | >80% de maxsslconn | `maxsslconn` trop bas |
-| `HAProxyRetryHigh` | >10/s | Backends dégradés, `retry-on` et `redispatch` en action |
+| `HAproxyRetryHigh` | >5% de retries sur les connection attempts pendant 5 min | Backends dégradés, `retry-on` et `redispatch` en action |
 | `HAProxyBackendQueueTimeHigh` | >500ms | `maxconn` serveur trop bas ou backends lents |
 | `HAProxyConnectionRateNearLimit` | >80% du rate limit | Pic de nouvelles connexions |
 | `HAProxyProcessDroppedLogs` | >0 | Socket syslog saturé, passer en `dontlog-normal` |

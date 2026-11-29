@@ -23,7 +23,7 @@ brew install prek
 prek install --force
 ```
 
-Sans `--force`, prek renomme le hook de pre-commit en `.git/hooks/pre-commit.legacy` et l'exécute après le sien : chaque commit passe alors par les 2 outils. Le `--force` supprime ce hook legacy. Les commandes se transposent une à une :
+Depuis prek 0.5.12, `prek install` reconnaît le shim généré par pre-commit et le remplace directement. Avant, et pour un hook tiers ou fait main, prek le renomme en `.git/hooks/pre-commit.legacy` et l'exécute après le sien : chaque commit passe alors par les 2 outils. Le `--force` écrase le hook existant. Les commandes se transposent une à une :
 
 | pre-commit | prek |
 |---|---|

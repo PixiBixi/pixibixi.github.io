@@ -242,7 +242,7 @@ php_value[upload_max_filesize] = 16G
 php_value[post_max_size] = 16G
 ```
 
-Côté nginx, dans votre nginx.conf :
+Côté nginx, dans le vhost de l'étape 5 (le `client_max_body_size 512M;` du bloc `server` l'emporte sur une valeur mise dans `nginx.conf`, upload non chunké en 413), on remplace la directive existante :
 
 ```nginx
 client_max_body_size 17G;

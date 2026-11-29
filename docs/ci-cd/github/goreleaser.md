@@ -205,7 +205,7 @@ docker_signs:
       - sign
       - "--yes"
       - "--recursive"
-      - "${artifact}"
+      - "${artifact}@${digest}"
     artifacts: manifests   # le manifest multi-arch et, via --recursive, chaque image par arch
 ```
 
@@ -214,7 +214,7 @@ docker_signs:
 
 Les 2 blocs ne se recouvrent pas et il faut les 2 dès qu'on publie une image. Le bloc `signs:` signe un fichier de `dist/` alors que l'image n'y passe jamais, puisque ko la pousse directement au registry et que son digest n'apparaît nulle part dans `checksums.txt`. Un projet qui ne livre que des binaires se contente de `signs:`. Un projet qui livre une image sans `docker_signs:` la publie sans rien à vérifier au `docker pull`, car ko ne signe pas de lui-même.
 
-On signe la référence telle que GoReleaser la fournit, sans y ajouter le digest. L'artefact `Docker Manifest` expose bien un `extra.Digest`, mais sans son préfixe `sha256:`. Un `"${artifact}@${digest}"` produit alors une référence malformée. Le flag `--recursive` couvre les images par architecture derrière le manifest.
+On signe la référence par digest, `"${artifact}@${digest}"`, qui est aussi le défaut de GoReleaser. Depuis la v2.18.2, le nom de l'artefact ko est sans digest : un `"${artifact}"` seul signerait `:latest` en implicite, qui n'existe pas sur une prerelease et peut pointer une autre image. Avant la v2.18.2, le nom contenait déjà le digest et il fallait garder `"${artifact}"`. Le flag `--recursive` couvre les images par architecture derrière le manifest.
 
 ### Le login que ko ne fait pas pour cosign
 
@@ -306,7 +306,7 @@ ko publie déjà un SBOM par image. Le bloc `sboms:` couvre les archives, pour q
 ```yaml
 kos:
   - id: mon-binaire
-    main: .   # obligatoire depuis Go 1.27
+    main: .   # facultatif depuis GoReleaser 2.18, obligatoire avant avec Go 1.27
     repositories:
       - ghcr.io/monorg/mon-image
     base_image: gcr.io/distroless/static:nonroot
@@ -326,13 +326,13 @@ ko génère automatiquement un manifest multi-arch et publie un SBOM par image. 
 !!! note "Pas de Dockerfile nécessaire"
     Pour un binaire Go pur (`CGO_ENABLED=0`), ko remplace entièrement le duo `Dockerfile.release` + `docker_manifests`. Pour les builds locaux de développement (avec un vrai Dockerfile multi-stage), on peut garder un `Dockerfile` séparé.
 
-GoReleaser 2.17 affiche déjà un avertissement de dépréciation sur `dockers` et `docker_manifests`, au profit d'un `dockers_v2` qui n'existe pas encore dans cette version. Une config neuve écrite sur ces clés impose une migration plus tard.
+GoReleaser 2.17 affiche déjà un avertissement de dépréciation sur `dockers` et `docker_manifests`, au profit de `dockers_v2`, disponible depuis la v2.12 mais qui demande `docker buildx`, ce que ko évite. Une config neuve écrite sur ces clés impose une migration plus tard.
 
 !!! warning "Visibilité GHCR"
     La première image publiée est privée par défaut sur GHCR, même pour un repo public. On la rend publique à la main dans **GitHub → Packages → mon-image → Package settings → Change visibility**.
 
-!!! warning "Go 1.27 impose un `main:` explicite"
-    GoReleaser reprend pour `kos[].main` le `main:` du build correspondant, qui vaut `""` tant qu'on ne l'a pas écrit. ko passe cette chaîne vide à `go list`. Go 1.26 la résolvait silencieusement en répertoire courant, Go 1.27 la rejette avec `go: invalid package: ""`. Le symptôme est trompeur : les binaires, les archives, les checksums et la formule Homebrew se construisent normalement, puis le run échoue à la toute fin sur `ko: does not contain a valid local import path ()`, sans release GitHub ni image. Poser `main: .` dans `kos:` et dans `builds:` évite l'erreur des 2 côtés.
+!!! warning "Go 1.27 impose un `main:` explicite avant GoReleaser 2.18"
+    Depuis la v2.18, GoReleaser retombe sur `.` quand `main:` est vide, et ce qui suit ne concerne plus que les versions antérieures. GoReleaser reprend pour `kos[].main` le `main:` du build correspondant, qui vaut `""` tant qu'on ne l'a pas écrit. ko passe cette chaîne vide à `go list`. Go 1.26 la résolvait silencieusement en répertoire courant, Go 1.27 la rejette avec `go: invalid package: ""`. Le symptôme est trompeur : les binaires, les archives, les checksums et la formule Homebrew se construisent normalement, puis le run échoue à la toute fin sur `ko: does not contain a valid local import path ()`, sans release GitHub ni image. Poser `main: .` dans `kos:` et dans `builds:` évite l'erreur des 2 côtés.
 
 ## Publier le chart Helm sur un registry OCI
 
@@ -363,7 +363,7 @@ Warning: Calling `postflight` is deprecated! Use `postflight_steps` instead.
 Please report this issue to the monorg/homebrew-tap tap (not Homebrew/* repositories), or even better, submit a PR to fix it:
 ```
 
-Le remplaçant `postflight_steps` n'accepte plus de Ruby arbitraire, seulement un DSL déclaratif (`run`, `move`, `symlink`, `on_macos`...). Tant que GoReleaser ne sait pas le générer, on passe par `custom_block`, qui injecte le texte tel quel dans le cask :
+Le remplaçant `postflight_steps` n'accepte plus de Ruby arbitraire, seulement un DSL déclaratif (`run`, `move`, `symlink`, `on_macos`...). Depuis la v2.19, GoReleaser le génère via `hooks.post.install_steps` :
 
 ```yaml title=".goreleaser.yml"
 homebrew_casks:
@@ -374,15 +374,15 @@ homebrew_casks:
       token: "{{ .Env.HOMEBREW_TAP_TOKEN }}"
     directory: Casks
     binaries: [mon-binaire]
-    custom_block: |
-      postflight_steps do
-        on_macos do
-          run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ "{{staged_path}}" }}/mon-binaire"]
-        end
-      end
+    hooks:
+      post:
+        install_steps: |
+          on_macos do
+            run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}/mon-binaire"]
+          end
 ```
 
-L'échappement de `{{staged_path}}` est indispensable. Homebrew utilise les mêmes délimiteurs que les templates Go pour ses placeholders et GoReleaser repasse le cask entier dans son moteur de templates après l'avoir rendu, `custom_block` compris. Sans échappement, la release échoue sur `function "staged_path" not defined`. Le bloc `on_macos` remplace l'ancien `if OS.mac?`, car le cask porte aussi les archives Linux, où `/usr/bin/xattr` n'existe pas.
+Le champ `{{ .StagedPath }}` évite l'échappement de `{{staged_path}}` qu'imposait l'ancien `custom_block`. Le bloc `on_macos` remplace l'ancien `if OS.mac?`, car le cask porte aussi les archives Linux, où `/usr/bin/xattr` n'existe pas.
 
 On valide sans rien publier avec un snapshot, puis on lit le cask généré :
 
@@ -390,11 +390,6 @@ On valide sans rien publier avec un snapshot, puis on lit le cask généré :
 HOMEBREW_TAP_TOKEN=x goreleaser release --snapshot --clean --skip=publish,sign
 rg -n -A4 'postflight_steps' dist/homebrew/Casks/mon-binaire.rb
 ```
-
-Le bloc arrive en tête du cask, avant `version`. Homebrew l'installe sans erreur et seul `brew style` signale l'ordre des stanzas, au milieu des les lignes vides et autres écarts de mise en page que GoReleaser génère de toute façon.
-
-!!! note "Correctif amont en cours"
-    À la date du 2026-10-22, l'issue [goreleaser#6870](https://github.com/goreleaser/goreleaser/issues/6870) est ouverte et la PR [goreleaser#6873](https://github.com/goreleaser/goreleaser/pull/6873) ajoute `hooks.post.install_steps` ainsi qu'un champ `{{ .StagedPath }}` qui évite l'échappement. Une fois mergée, le `custom_block` repasse dans `hooks`.
 
 ## Le workflow complet
 

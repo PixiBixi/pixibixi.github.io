@@ -61,8 +61,8 @@ tous les systèmes (serveurs physiques,virtuels et conteneurs), sans
 perturber leur fonction principale.
 
 Il s'agit d'un logiciel libre et open-source qui fonctionne
-actuellement sous Linux, FreeBSD et qui est également accessible sous
-container Docker.
+actuellement sous Linux, macOS, FreeBSD, Windows et qui est également
+accessible sous container Docker.
 
 ### Prometheus
 
@@ -373,13 +373,13 @@ Concernant netdata, il est possible d'afficher directement les valeurs
 bruts récupérées par prometheus à l'adresse suivante :
 <https://netdata.user.domain.tld/api/v1/allmetrics?format=prometheus&source=average>
 
-Deux helpers netdata sont également disponibles. `&types=yes` permettant
-d'afficher le type de métrique renvoyé et `&help=yes` pouvant vous
-apporter diverses précisions. Voici un exemple :
+Les lignes `# HELP` et `# TYPE` sont toujours émises : les anciens
+helpers `&types=yes` et `&help=yes` n'existent plus et sont ignorés.
+Voici un exemple :
 
 ```promql title="Example output of prometheus exporter"
-# COMMENT netdata_ipv4_tcperrors_packets_persec_average: dimension "RetransSegs", value is packets/s, gauge, dt 1586642036 to 1586642038 inclusive
-# COMMENT TYPE netdata_ipv4_tcperrors_packets_persec_average gauge
+# HELP netdata_ipv4_tcperrors_packets_persec_average Total TCP errors
+# TYPE netdata_ipv4_tcperrors_packets_persec_average gauge
 netdata_ipv4_tcperrors_packets_persec_average{chart="ipv4.tcperrors",family="tcp",dimension="RetransSegs"} 0.0000000 1586642038000
 ```
 
@@ -871,7 +871,7 @@ Sans l'une des 2, nous recevrons une erreur selon laquelle nous n'avons
 pas la permission d'effectuer cette action :
 
 ```log
-    ts=2020-04-06T01:59:18.302197375Z caller=main.go:119 module=icmp target=netdata.pierre.x.eu level=error msg="Error listening to socket" err="listen ip4:icmp 0.0.0.0: socket: operation not permitted"
+    time=2026-11-29T01:59:18.302Z level=ERROR source=icmp.go:153 msg="Error listening to socket" err="listen ip4:icmp 0.0.0.0: socket: operation not permitted"
 ```
 
 Les tests écrits par défaut par les mainteneurs de Blackbox nous
@@ -1366,7 +1366,7 @@ storage:
 
 Ce qu'il ne sait pas faire, c'est répliquer ce disque, downsampler les
 vieilles données et répondre à une requête qui couvre plusieurs
-Prometheus à la fois. 2 options ici : VictoriaMetrics ou Thanos.
+Prometheus à la fois. 2 options ici : VictoriaMetrics (attention, le downsampling est réservé à la version Enterprise) ou Thanos.
 
 Les deux parlent PromQL, donc pas de nouveau langage à apprendre et
 aucun des deux n'est monolithique : chaque fonction est un binaire

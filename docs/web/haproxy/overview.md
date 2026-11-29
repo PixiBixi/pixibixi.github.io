@@ -7,7 +7,7 @@ tags:
 # Reverse proxy: HAProxy
 
 !!! warning "Version HAProxy"
-    Les directives et options évoluent entre les versions majeures. Vérifiez toujours la version installée (`haproxy -v`) et consultez la [documentation officielle](https://docs.haproxy.org/3.4/management.html) correspondante. La dernière version stable est la **3.4**, la LTS en cours est la **3.2**.
+    Les directives et options évoluent entre les versions majeures. Vérifiez toujours la version installée (`haproxy -v`) et consultez la [documentation officielle](https://docs.haproxy.org/3.4/management.html) correspondante. La dernière version stable est la **3.4**, une branche LTS comme la **3.2** (supportée jusqu'à environ Q2 2031 pour la 3.4, Q2 2030 pour la 3.2).
 
 HAProxy est un reverse proxy optimisé pour les fortes charges créé en
 2000 par Willy Tarreau, un contributeur kernel. Ce dernier propose
@@ -322,7 +322,7 @@ http-check send meth GET uri / ver HTTP/1.1 hdr Host www.jdelgado.fr hdr User-Ag
 http-check expect status 200
 ```
 
-Ce test est légèrement plus détaillé. On spécifie ici un Host à utiliser (`www.jdelgado.fr`) ainsi que l'user-agent et on attend un retour 200 (OK). L'ancienne forme avec les `\r\n` échappés dans `option httpchk` fonctionne encore, mais `http-check send` est plus lisible.
+Ce test est légèrement plus détaillé. On spécifie ici un Host à utiliser (`www.jdelgado.fr`) ainsi que l'user-agent et on attend un retour 200 (OK). L'ancienne forme avec les `\r\n` échappés dans `option httpchk` est refusée depuis la 3.0 (HAProxy ne démarre plus), il faut passer par `http-check send`.
 
 Jusqu'en 3.3, le check se déclare au niveau du backend et tous ses serveurs passent le même. Ça coince pendant une migration, quand l'ancienne version de l'app expose `/health` et la nouvelle `/healthz` derrière le même backend. HAProxy 3.4 ajoute des sections `healthcheck` qu'on attache serveur par serveur, et qui remplacent alors le check du backend :
 
