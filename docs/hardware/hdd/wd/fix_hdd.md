@@ -31,4 +31,4 @@ Si celui-ci est différent de disabled, alors nous le désactivons :
 idle3ctl -d /dev/sda
 ```
 
-Repeter l'opération pour chaque disque dur, puis redémarrer.
+Repeter l'opération pour chaque disque dur, puis couper l'alimentation des disques (power cycle, extinction complète puis rallumage). Un simple reboot ne suffit pas : le disque garde l'ancienne valeur du timer.
