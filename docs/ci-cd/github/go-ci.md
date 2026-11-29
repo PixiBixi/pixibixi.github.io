@@ -13,7 +13,7 @@ tags:
 Une CI Go demande plus que `go test`. Il faut tester sur plusieurs plateformes, linter, scanner les vulnérabilités et laisser le type de commit déclencher la release. Les workflows viennent du repo public [gopen](https://github.com/PixiBixi/gopen) et les mesures de lint de [klens](https://github.com/PixiBixi/kubectl-klens), un plugin kubectl qui manipule des objets Kubernetes.
 
 !!! tip "Le socle de durcissement est traité à part"
-    Épinglage par SHA, `permissions:`, `persist-credentials`, injection de template, zizmor et actionlint ne dépendent pas du langage et vivent dans [Durcir une CI GitHub Actions](hardening.md). Tous les workflows ci-dessous les appliquent.
+    Épinglage par SHA, `permissions:`, `persist-credentials`, injection de template, zizmor et actionlint ne dépendent pas du langage et vivent dans [Durcir une CI GitHub Actions](hardening.md). Tous les workflows ci-dessous les appliquent, sauf govulncheck : son action fait elle-même son checkout (sans `persist-credentials: false`) et installe l'outil en `@latest`.
 
 ## Le flux des workflows
 
@@ -119,7 +119,7 @@ golangci-lint fait tourner des dizaines de linters en un seul passage, avec un s
 ```yaml title=".github/workflows/lint.yml"
 - uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
   with:
-    version: v2.12.2
+    version: v2.15.0
 ```
 
 Avec `pinDigests: true` dans Renovate, ce `version:` doit être exclu du pinning, sinon il bloque la mise à jour des actions : voir [Durcir une CI GitHub Actions](hardening.md).
@@ -264,13 +264,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: github/codeql-action/init@4e94bd11f71e507f7f87df81788dff88d1dacbfb # v4.32.4
+      - uses: github/codeql-action/init@89a39a4e59826350b863aa6b6252a07ad50cf83e # v4.32.4
         with:
           languages: go
           build-mode: autobuild
           # Plus large que la suite par défaut et la même qu'en local
           queries: security-and-quality
-      - uses: github/codeql-action/analyze@4e94bd11f71e507f7f87df81788dff88d1dacbfb # v4.32.4
+      - uses: github/codeql-action/analyze@89a39a4e59826350b863aa6b6252a07ad50cf83e # v4.32.4
 ```
 
 ### Le faire tourner en local
@@ -474,7 +474,7 @@ Renovate merge un `minor` de dépendance, la CI passe, une version patch sort et
 
 ### Pourquoi pas une action toute faite
 
-Le réflexe est d'utiliser `mathieudutour/github-tag-action`, la plus répandue pour ça. Elle est **abandonnée** : plus de release depuis mars 2024, plus de commit depuis juin 2024 et toujours `using: node20`, donc une alerte de dépréciation à chaque release, sans version vers laquelle migrer. Épingler par SHA protège d'un tag repointé, pas d'un projet mort.
+Le réflexe est d'utiliser `mathieudutour/github-tag-action`, la plus répandue pour ça. Elle a longtemps été à l'abandon (aucune release de mars 2024 à septembre 2026, `using: node20`), et la v7 repasse sur `node24`. Le projet est donc de nouveau vivant, mais on garde svu : un CLI qui ne fait que le calcul, sans runtime node. Épingler par SHA protège d'un tag repointé, pas d'un projet qui dort.
 
 Les remplaçantes évidentes ne tiennent pas l'examen :
 
@@ -493,7 +493,7 @@ Ce qui fait la différence entre une CI Go qui marche et une CI Go qu'on laisse 
 - golangci-lint épinglé, exclusions justifiées, `max-same-issues: 0` pour ne rien masquer
 - gocritic sur le tag `performance`, avec un `sizeThreshold` qui vise les objets d'API
 - govulncheck pour les CVE réellement atteignables, CodeQL pour le code du repo, lancé en local avant de pousser
-- reviewdog pour un feedback actionnable en PR et aucun outil installé en `@latest`
+- reviewdog pour un feedback actionnable en PR et aucun outil installé en `@latest` (hors action govulncheck)
 - release calculée par svu depuis les commits conventionnels, dans le même job que GoReleaser
 - le [socle de durcissement](hardening.md) commun à tous les workflows, par-dessus le reste
 
