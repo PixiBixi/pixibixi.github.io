@@ -93,7 +93,7 @@ metadata:
 ## Replace
 
 Remplace la ressource entière au lieu de la patcher (`kubectl replace`). Utile pour les ressources
-qui refusent les patches ou quand un champ immuable a changé.
+trop grosses pour l'annotation `kubectl.kubernetes.io/last-applied-configuration`. Seul, `Replace=true` ne règle pas un champ immuable : le PUT est rejeté par l'API server, il faut ajouter `Force=true` (voir plus bas).
 
 ```yaml
 # En annotation sur la ressource plutôt qu'au niveau Application
@@ -111,7 +111,7 @@ Si `Replace=true` et `ServerSideApply=true` sont tous les 2 définis, `Replace` 
 
 ## Force
 
-Avec `Replace=true`, supprime et recrée la ressource à chaque sync (`kubectl delete/create`). Seul, `Force=true` n'agit qu'en client-side apply (`kubectl apply --force`, qui ne supprime et recrée que si l'apply échoue, sur un champ immuable par exemple). Avec `ServerSideApply=true` et sans `Replace`, il est ignoré.
+Avec `Replace=true`, supprime et recrée la ressource à chaque sync (`kubectl delete/create`). Seul, `Force=true` n'agit qu'en client-side apply (`kubectl apply --force`, qui ne supprime et recrée que si l'apply échoue, sur un champ immuable par exemple). Avec `ServerSideApply=true` et sans `Replace`, il est ignoré depuis ArgoCD v3.6 (avant, le `--force` passé à `kubectl apply --server-side` était rejeté par kubectl et le sync échouait).
 
 ```yaml
 metadata:
