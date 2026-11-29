@@ -95,18 +95,13 @@ magie :
 ```bash
 λ Jeremy ~ → curl -vI https://wiki.jdelgado.fr 2>&1 | awk '/^\* Server certificate:/ { cert=1 } /^\*/ { if (cert) print }'
 * Server certificate:
-*  subject: CN=*.jdelgado.fr
-*  start date: Mar 21 03:47:50 2021 GMT
-*  expire date: Jun 19 03:47:50 2021 GMT
-*  subjectAltName: host "wiki.jdelgado.fr" matched certs "*.jdelgado.fr"
-*  issuer: C=US; O=Lets Encrypt; CN=R3
-*  SSL certificate verify ok.
-* Using HTTP2, server supports multi-use
-* Connection state changed (HTTP/2 confirmed)
-* Copying HTTP/2 data in stream buffer to connection buffer after upgrade: len=0
-* Using Stream ID: 1 (easy handle 0x7f845200ca00)
-* Connection state changed (MAX_CONCURRENT_STREAMS == 250)!
-* Connection #0 to host wiki.jdelgado.fr left intact
-* Closing connection 0
+*   subject: CN=wiki.jdelgado.fr
+*   start date: Oct 20 09:33:19 2026 GMT
+*   expire date: Jan 18 09:33:18 2027 GMT
+*   issuer: C=US; O=Let's Encrypt; CN=YR1
+*   subjectAltName: "wiki.jdelgado.fr" matches cert's "wiki.jdelgado.fr"
+* SSL certificate verified via OpenSSL.
+* [HTTP/2] [1] OPENED stream for https://wiki.jdelgado.fr/
+* Connection #0 to host wiki.jdelgado.fr:443 left intact
 
 ```
