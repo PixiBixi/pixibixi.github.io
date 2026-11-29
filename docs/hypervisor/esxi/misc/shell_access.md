@@ -22,5 +22,5 @@ Press Enter afin d'activer le service
 
 ## Accéder à la console
 
-Une fois le serveur rebooted, il faut faire les touches `Alt+F2` pour
-accéder à la console ESXi
+Pas besoin de reboot, le service démarre dès qu'on l'active. Depuis l'écran principal de la DCUI, `Alt+F1` ouvre la console ESXi
+(login avec un compte root), et `Alt+F2` revient à la DCUI.
