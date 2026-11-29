@@ -119,7 +119,7 @@ cog bump --minor   # 1.2.3 → 1.3.0
 cog bump --major   # 1.2.3 → 2.0.0
 ```
 
-`--from-latest-tag` suppose qu'un tag existe. Sur un repo qui n'a encore jamais été releasé, `cog check --from-latest-tag` échoue avec `unable to get any tag`, et le premier run de la CI de release casse avant même de bumper. Le workflow ci-dessous ne passe l'option que si `git describe` trouve un tag. Le premier `cog bump --auto` sans tag produit `v0.1.0`.
+`--from-latest-tag` suppose qu'un tag existe. Sur un repo qui n'a encore jamais été releasé, `cog check --from-latest-tag` échoue avec `unable to get any tag`, et le premier run de la CI de release casse avant même de bumper. Le workflow ci-dessous ne passe l'option que si `git describe` trouve un tag. Le premier `cog bump --auto` sans tag part de `0.0.0` : il produit `v0.1.0` s'il y a un `feat:` dans l'historique, `v0.0.1` s'il n'y a que des `fix:`.
 
 ## Refuser un message de commit non conforme
 
@@ -247,7 +247,6 @@ jobs:
           tags: |
             type=semver,pattern={{version}},value=${{ needs.release.outputs.tag_name }}
             type=semver,pattern={{major}}.{{minor}},value=${{ needs.release.outputs.tag_name }}
-            type=raw,value=latest   # non généré automatiquement hors push de tag natif
             type=sha,prefix=sha-
 
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
@@ -262,8 +261,8 @@ jobs:
 
 Les actions sont épinglées par SHA, les permissions sont posées job par job et le checkout ne garde pas le token, pour les raisons détaillées dans [l'article sur le durcissement](hardening.md). Le step de bump pousse alors le commit et le tag avec le `GITHUB_TOKEN` passé explicitement, en un seul push atomique.
 
-!!! note "tag latest non automatique"
-    L'action `docker/metadata-action` ne génère `latest` automatiquement que sur un push de tag Git (`on: push: tags: ['v*']`). Ce workflow se déclenche sur un push de branche et doit donc écrire `type=raw,value=latest`.
+!!! note "tag latest"
+    Pas besoin de `type=raw,value=latest` : comme `type=semver` reçoit la version en `value`, `docker/metadata-action` pose `latest` tout seul sur une version qui n'est pas une prerelease, même sur un push de branche.
 
 ### Enchaîner GoReleaser dans le même job
 
@@ -331,7 +330,7 @@ Pour qu'un type déclenche un bump, `[commit_types]` accepte `bump_patch` et `bu
 perf = { bump_patch = true }
 ```
 
-Un type que cocogitto connaît déjà garde son titre de section sans qu'on le redéclare. En 7.0.0, `perf = { bump_patch = true }` reste sous « Performance Improvements » et `chore = { bump_patch = true }` sous « Miscellaneous Chores ». Un type propre au projet n'a pas de titre par défaut et reste hors du CHANGELOG tant qu'on ne lui donne pas de `changelog_title`.
+Un type que cocogitto connaît déjà garde son titre de section sans qu'on le redéclare. En 7.0.0, `perf = { bump_patch = true }` reste sous « Performance Improvements » et `chore = { bump_patch = true }` sous « Miscellaneous Chores ». Un type propre au projet n'a pas de titre par défaut : sans `changelog_title`, il apparaît dans le CHANGELOG sous un titre vide. Seul `omit_from_changelog = true` l'en exclut.
 
 ### Faire bumper `chore:`
 
