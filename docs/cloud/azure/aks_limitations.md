@@ -13,7 +13,7 @@ Probablement un article assez basique, mais rappelons tout de même les limitati
 
 Imaginons le cas où nous avons beaucoup de nodepool du a une application qui a besoin de replicas sur un /24 soit 255 IPs disponibles avec un _Max pod per node_ à 100.
 
-Ce paramètre indique à Azure le nombre d'IPs à **réserver** par node. Toute la subtilité est dans ce mot. Nous pouvons donc déployer uniquement 2 nodes dans ce subnet. (3*100 > 255)
+Avec Azure CNI Node Subnet (legacy), ce paramètre indique à Azure le nombre d'IPs à **réserver** par node. Toute la subtilité est dans ce mot. Nous pouvons donc déployer uniquement 2 nodes dans ce subnet. (3*100 > 255)
 
 Pour déterminer au mieux ce paramètre, vous pouvez compter vos pods par node.
 
@@ -30,4 +30,4 @@ kubectl get pods -A -o jsonpath='{range .items[?(@.spec.nodeName!="")]}{.spec.no
 25 aks-default-25750393-vmss000000
 ```
 
-Ce paramètre a un minimum à 30. Dans notre exemple, nous voyons un max pod à 25, il convient donc de définir ce paramètre à 30, nous pourrons ainsi schedule 8 noeuds à la place de 3.
+Ce paramètre a un minimum à 10 (30 par défaut en Azure CNI legacy), et 10 n'est permis que si chaque nodepool a au moins 3 nodes. Dans notre exemple, nous voyons un max pod à 25, il convient donc de définir ce paramètre à 30, nous pourrons ainsi schedule 8 noeuds à la place de 2.
