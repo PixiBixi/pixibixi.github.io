@@ -76,14 +76,10 @@ Pour couper vraiment, on passe en `maint`, on ferme ce qui reste, puis on attend
 serveur soit réellement libérable. HAProxy fournit la barrière, ça évite de deviner :
 
 ```bash
-socat -t60 /run/haproxy/admin.sock - <<< "
-  set server backend_name/svc_name state maint
-  shutdown sessions server backend_name/svc_name
-  wait 30s srv-removable backend_name/svc_name
-"
+socat -t60 /run/haproxy/admin.sock - <<< "set server backend_name/svc_name state maint; shutdown sessions server backend_name/svc_name; wait 30s srv-removable backend_name/svc_name"
 ```
 
-`wait srv-removable` ne rend la main que quand le serveur est en maintenance et n'a plus
+Le socket est en mode non interactif : une seule ligne est lue, donc les commandes s'enchaînent avec des `;`. `wait srv-removable` ne rend la main que quand le serveur est en maintenance et n'a plus
 aucune connexion, les connexions idle réutilisables comprises. Le `-t60` de socat n'est pas
 cosmétique : sans lui, socat ferme le socket avant la fin du `wait`. L'unité par défaut du
 délai est la milliseconde, d'où le `30s` explicite.
@@ -98,17 +94,10 @@ echo "show stat" | socat stdio /run/haproxy/admin.sock \
 
 ## Ajouter un backend sans reload
 
-En 3.4, on peut créer un backend complet depuis le socket, ce qui ne marchait jusque-là que pour les serveurs. La fonctionnalité est encore expérimentale, d'où le `experimental-mode on` en tête de session. Le backend hérite d'une section `defaults` nommée et naît non publié : aucune règle `use_backend` ne lui envoie de trafic avant le `publish`.
+En 3.4, on peut créer un backend complet depuis le socket, ce qui ne marchait jusque-là que pour les serveurs. Le backend hérite d'une section `defaults` nommée et naît non publié : aucune règle `use_backend` ne lui envoie de trafic avant le `publish`.
 
 ```bash
-socat -t10 /run/haproxy/admin.sock - <<< "
-  experimental-mode on
-  add backend be_new from def_http mode http
-  add server be_new/web1 10.0.0.11:8080 check
-  enable health be_new/web1
-  enable server be_new/web1
-  publish backend be_new
-"
+socat -t10 /run/haproxy/admin.sock - <<< "add backend be_new from def_http mode http; add server be_new/web1 10.0.0.11:8080 check; enable health be_new/web1; enable server be_new/web1; publish backend be_new"
 ```
 
 `add server` crée le serveur en maintenance et sans health check, d'où les 2 `enable`. Rien de tout ça ne survit à un reload : il faut reporter le backend dans `haproxy.cfg`.
