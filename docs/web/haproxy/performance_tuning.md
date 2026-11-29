@@ -126,7 +126,7 @@ L'idée est d'avoir un thread group par cache L3. Les threads d'un même groupe 
 
 Depuis la 3.4, `max-threads-per-group` fixe la taille maximale d'un groupe quand `thread-groups` n'est pas défini, et HAProxy crée autant de groupes que nécessaire. La valeur par défaut est 16, le maximum 64. Un groupe plus petit réduit la contention sur les opérations atomiques, mais multiplie les sockets d'écoute et les connexions idle vers les backends. La doc HAProxy conseille de l'aligner sur le nombre de cœurs par CCX.
 
-Un script Lua chargé avec `lua-load` ne tourne que sur un thread à la fois. Au-delà de 32 CPUs, on le charge avec `lua-load-per-thread`, qui en initialise une copie indépendante dans chaque thread, à condition qu'il ne dépende pas de variables globales.
+Un script Lua chargé avec `lua-load` ne tourne que sur un thread à la fois. Dès que les appels Lua sont nombreux, on le charge avec `lua-load-per-thread`, qui en initialise une copie indépendante dans chaque thread, à condition qu'il ne dépende pas de variables globales.
 
 En 3.2+, une seule ligne remplace cette configuration :
 
@@ -216,7 +216,7 @@ global
     maxconn 100000
 ```
 
-Si `-m` est défini (limite mémoire), HAProxy calcule automatiquement le `maxconn` en fonction de la RAM disponible. Ce calcul explique le comportement décrit dans l'article sur la [limite mémoire](memory_limit.md), une surprise fréquente en conteneur.
+Si `maxconn` n'est pas posé, HAProxy le calcule automatiquement à partir des limites de file descriptors, puis le réduit si besoin selon la limite mémoire imposée par `-m`. Ce calcul explique le comportement décrit dans l'article sur la [limite mémoire](memory_limit.md), une surprise fréquente en conteneur.
 
 ### maxconn d'un frontend
 
@@ -256,11 +256,11 @@ global
 
 Sur du trafic ad-tech ou des APIs à gros headers (cookies, JWT, query strings longues), 16 KB devient trop juste et 64 KB est une valeur courante.
 
-Chaque connexion consomme 2 × `bufsize` de RAM. Un `bufsize` de 64 KB avec 300k connexions représente ainsi environ 37 GB de buffers, à prévoir dans le dimensionnement de la RAM.
+Chaque connexion consomme au minimum 2 × `bufsize` de RAM (buffers de requête et de réponse). Un `bufsize` de 64 KB avec 300k connexions représente ainsi environ 37 GiB de buffers au minimum, à prévoir dans le dimensionnement de la RAM.
 
-### tune.bufsize.large et tune.bufsize.small (3.4+)
+### tune.bufsize.large et tune.bufsize.small
 
-Monter `tune.bufsize` pour quelques gros bodies fait payer toutes les connexions. Depuis la 3.4, 2 tailles annexes évitent ça, et HAProxy ne s'en sert que là où on les active.
+Monter `tune.bufsize` pour quelques gros bodies fait payer toutes les connexions. Depuis la 3.4, `tune.bufsize.large` et `option use-small-buffers` évitent ça, et HAProxy ne s'en sert que là où on les active.
 
 `tune.bufsize.large` n'existe que si on le déclare. `wait-for-body` l'utilise avec `use-large-buffer` quand le body ne tient pas dans un buffer normal, ce qui garde le `bufsize` à 16 KB pour tout le reste :
 
@@ -391,7 +391,7 @@ global
 
 ### Certificats : ECDSA ou RSA
 
-Le handshake TLS est l'opération la plus coûteuse en CPU. Le type de certificat fait varier d'un facteur 15 à 40 le nombre de handshakes par seconde qu'un HAProxy absorbe.
+Le handshake TLS est l'opération la plus coûteuse en CPU. Entre un certificat ECDSA P-256 et un RSA 2048, le nombre de handshakes par seconde qu'un HAProxy absorbe varie d'un facteur 15 (x86) à 40 (ARM).
 
 | Certificat | C4a (ARM Axion) | C4d (x86 AMD EPYC Turin) |
 | ---------- | --------------- | ------------------------ |
@@ -410,7 +410,7 @@ En tenant compte du prix (GCP spot, standard-16, avril 2026 : C4a environ 179$/m
 
 Ces ratios ne concernent que la crypto TLS (signatures, bulk encryption), pas les performances globales de HAProxy. Un proxy passe aussi beaucoup de temps à parser le HTTP, évaluer des ACL et relayer les données, où l'écart est bien moins marqué. Le choix d'un type d'instance se fait donc sur un profil du trafic réel, pas sur ces seuls benchmarks.
 
-Ces chiffres viennent d'`openssl speed` sur des instances GCP single-core. Pour les mesurer sur sa propre machine :
+Ces chiffres sont mes propres mesures, faites en avril 2026 avec `openssl speed` sur des instances GCP C4a et C4d, en single-core. Pour les mesurer sur sa propre machine :
 
 ```bash
 openssl speed rsa2048 rsa4096 ecdsap256
@@ -448,7 +448,7 @@ TLS 1.3 supporte le 0-RTT : le client envoie des données dès le premier paquet
 bind *:443 ssl crt /etc/haproxy/certs/ allow-0rtt
 ```
 
-`allow-0rtt` s'active par ligne `bind` et HAProxy reçoit alors la requête sans attendre le handshake complet. Il faut aussi que le client négocie l'ALPN. Pour relayer le 0-RTT vers les backends :
+`allow-0rtt` s'active par ligne `bind` et HAProxy reçoit alors la requête sans attendre le handshake complet. Il faut aussi que le client négocie l'ALPN, et le 0-RTT en TCP/TLS n'est supporté qu'avec OpenSSL. Pour relayer le 0-RTT vers les backends :
 
 ```haproxy
 backend app_servers
@@ -632,7 +632,7 @@ haproxy  soft  nofile  200000
 haproxy  hard  nofile  200000
 ```
 
-HAProxy calcule son `ulimit-n` à partir du `maxconn` et il n'y a pas besoin de le forcer. Il suffit de vérifier que les limites système suffisent.
+`limits.d` (PAM) ne s'applique pas à un service systemd, qui lit `LimitNOFILE`. HAProxy relève lui-même son `ulimit-n` à partir du `maxconn` (borné par `fs.nr_open`), il n'y a donc pas besoin de le forcer. Il suffit de vérifier que les limites système suffisent.
 
 ## Garder les connexions backend idle plus longtemps
 
@@ -684,7 +684,7 @@ Les sysctls `net.*` s'appliquent à un namespace réseau. L'endroit où les pose
 
 #### Pod en hostNetwork : régler le node
 
-Avec `hostNetwork: true`, le pod partage le namespace réseau du node. Le kubelet refuse alors tout sysctl `net.*` passé par `securityContext.sysctls` ([allowlist.go](https://github.com/kubernetes/kubernetes/blob/master/pkg/kubelet/sysctl/allowlist.go)). Un initContainer privileged qui lance `sysctl -w` modifie le node lui-même, pour tous les process en hostNetwork, et la valeur reste après la suppression du pod.
+Avec `hostNetwork: true`, le pod partage le namespace réseau du node. Le kubelet refuse alors les sysctls `net.*` de l'allowlist par défaut passés par `securityContext.sysctls`, pas ceux d'une allowlist admin (`--allowed-unsafe-sysctls`) ([allowlist.go](https://github.com/kubernetes/kubernetes/blob/master/pkg/kubelet/sysctl/allowlist.go)). Un initContainer privileged qui lance `sysctl -w` modifie le node lui-même, pour tous les process en hostNetwork, et la valeur reste après la suppression du pod.
 
 Ces sysctls se posent donc sur le node comme sur un serveur dédié, dans son image, son cloud-init ou la config système du node pool. Le pod en hérite sans container privileged. Sur un node Kubernetes, une plage éphémère qui démarre à 1024 chevauche aussi le kubelet (10250) et les NodePort (30000 à 32767), à ajouter à `ip_local_reserved_ports`.
 
@@ -729,7 +729,7 @@ backend app_servers
 
 La tentation est de passer directement à `always`, mais la doc HAProxy recommande l'inverse : « In most cases, this will lead to the same performance gains as `aggressive` but with more risks. It should only be used when it improves the situation over `aggressive`. » `always` suppose un chemin réseau qui ne coupe jamais une connexion juste après l'avoir relâchée, typiquement un groupe de serveurs de cache en LAN. On commence donc par `aggressive`, on mesure, puis on ne passe à `always` que si les chiffres changent vraiment.
 
-Avec `aggressive` comme avec `always`, `timeout http-keep-alive` reste bas pour qu'aucune connexion morte ne reste dans le pool.
+Avec `always`, `timeout http-keep-alive` doit rester bas pour qu'aucune connexion morte ne reste dans le pool.
 
 Le pool de connexions idle se règle par serveur :
 
@@ -951,7 +951,7 @@ HAProxy 3.3 ne supporte pas zstd. Pour servir du zstd, la compression se fait c�
 
 `tune.comp.maxlevel` règle le niveau de compression gzip, de 1 (rapide, faible ratio) à 9 (lent, meilleur ratio). Le défaut est 1.
 
-- `1` : presque gratuit en CPU, avec un ratio de compression modeste (environ 60 %)
+- `1` : presque gratuit en CPU, avec un ratio de compression modeste
 - `4` ou `5` : bon compromis entre ratio et CPU pour la plupart des workloads
 - `9` : ratio à peine meilleur qu'en 4 ou 5, pour une consommation CPU bien plus forte
 
@@ -1001,7 +1001,7 @@ backend app_servers
     server web2 10.0.0.2:8080 maxconn 2000 check inter 3s fall 3 rise 2
 ```
 
-Cette config ne pose pas `tune.bufsize` et garde le défaut de 16 KB. Avec `maxconn 300000`, passer à 64 KB demanderait environ 37 GB de RAM pour les seuls buffers. La doc HAProxy le dit explicitement : « At least the global maxconn parameter should be decreased by the same factor as this one is increased. » Monter le `bufsize` impose donc de baisser le `maxconn` du même facteur.
+Cette config ne pose pas `tune.bufsize` et garde le défaut de 16 KB. Avec `maxconn 300000`, passer à 64 KB demanderait environ 37 GiB de RAM pour les seuls buffers. La doc HAProxy le dit explicitement : « At least the global maxconn parameter should be decreased by the same factor as this one is increased. » Monter le `bufsize` impose donc de baisser le `maxconn` du même facteur.
 
 `tune.ssl.default-dh-param` n'y figure pas non plus, car il ne sert plus en ECDHE ni en TLS 1.3.
 
