@@ -81,7 +81,7 @@ import _ "github.com/KimMachineGun/automemlimit"
 
 Le ratio se change sans recompiler via l'env var `AUTOMEMLIMIT` (`0.8`, ou `off` pour le désactiver). Pour plus de contrôle, `memlimit.Set(memlimit.WithRatio(0.9))` fait la même chose depuis `main()`.
 
-Si l'env var `GOMEMLIMIT` existe, même vide, `automemlimit` ne fait rien et ignore `AUTOMEMLIMIT` : on retire un éventuel `resourceFieldRef` sur `limits.memory` avant d'ajouter l'import.
+Si l'env var `GOMEMLIMIT` est non vide, `automemlimit` ne fait rien et ignore `AUTOMEMLIMIT` : on retire un éventuel `resourceFieldRef` sur `limits.memory` avant d'ajouter l'import.
 
 ### Solution 2 - valeur fixe (sans toucher au code)
 
