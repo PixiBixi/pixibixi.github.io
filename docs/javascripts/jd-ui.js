@@ -109,7 +109,7 @@
   });
 
   // "New" / "Updated" badges, computed on the reader's day so a site not rebuilt for weeks stays right.
-  var FRESH_DAYS = 30;
+  var FRESH_DAYS = 14;
   function fresh() {
     var now = Date.now();
     var age = function (d) { return d ? (now - Date.parse(d)) / 864e5 : Infinity; };
