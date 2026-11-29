@@ -22,7 +22,7 @@ En production, les logs se perdent surtout quand le backend ralentit. Fluent Bit
 [ warn] [input chunk] chunk '1-1794532763.617059426.flb' evicted from output queue to make room under storage.total_limit_size: input=tail.0 > output=http.0 (out_id=0), bytes=2428928, limit=1000000000
 ```
 
-Sur un backlog de 3 millions de lignes avec un buffer de 1 Go, 23 % des lignes ont été perdues sans aucune ligne `[error]`. Une alerte ou un test qui ne compte que les erreurs passe à côté. La métrique à suivre est `fluentbit_input_ingestion_paused`, ou à défaut l'écart entre `fluentbit_input_records_total` et `fluentbit_output_proc_records_total`.
+Sur un backlog de 3 millions de lignes avec un buffer de 1 Go, 23 % des lignes ont été perdues sans aucune ligne `[error]`. Une alerte ou un test qui ne compte que les erreurs passe à côté. La métrique à suivre est `fluentbit_output_dropped_records_total` (`fluentbit_input_ingestion_paused` ne passe à 1 que quand la pause est activée, donc jamais dans ce scénario), ou à défaut l'écart entre `fluentbit_input_records_total` et `fluentbit_output_proc_records_total`.
 
 Le réglage qui supprime la perte est côté input : `storage.pause_on_chunks_overlimit` met la lecture en pause quand le buffer est plein, au lieu de laisser l'output faire de la place. Les fichiers restent sur le nœud et Fluent Bit reprend là où il s'était arrêté.
 
@@ -57,7 +57,7 @@ Les 3 collecteurs reçoivent la même chaîne de traitement : lecture des fichie
 
 Le CPU est en pourcentage d'un cœur. Les colonnes à débit fixe de « Fluent Bit avec pause » ont été mesurées avec `threaded On` et 2 workers en plus, sans effet visible en régime permanent. La RAM de Fluent Bit grimpe vite avec le débit parce que les chunks du buffer filesystem sont mappés en mémoire et comptés dans le conteneur.
 
-À un débit réaliste par nœud, les 3 collecteurs coûtent moins de 0,2 cœur. Changer de collecteur ne fait donc pas gagner de ressources. Fluent Bit reste le plus sobre en régime permanent et Vector le plus stable en RAM quand le débit monte. OTel Collector demande 4 fois la RAM de Fluent Bit, ce qui se justifie surtout si les traces passent par le même agent. Les écarts de livraison restent marginaux : Fluent Bit livre quelques lignes de trop sur 900 000, probablement des lignes partielles émises à part quand le morceau final arrive dans un flush suivant. Vector en perd 2 sur 900 000 et OTel Collector est exact sur tous les runs.
+À un débit réaliste par nœud, les 3 collecteurs coûtent moins de 0,2 cœur. Changer de collecteur ne fait donc pas gagner de ressources. Fluent Bit reste le plus sobre en régime permanent et Vector le plus stable en RAM quand le débit monte. À 500/s, OTel Collector demande 4 fois la RAM de Fluent Bit (avec pause), mais à 5000/s il en prend moins que lui. Le choix d'OTel Collector se justifie surtout si les traces passent par le même agent. Les écarts de livraison restent marginaux : Fluent Bit livre quelques lignes de trop sur 900 000, probablement des lignes partielles émises à part quand le morceau final arrive dans un flush suivant. Vector en perd 2 sur 900 000 et OTel Collector est exact sur tous les runs.
 
 ### vlagent n'est pas encore à iso-fonction
 
