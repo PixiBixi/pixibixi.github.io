@@ -2,6 +2,8 @@
 
 Guidance for coding agents working in this repository.
 
+The wiki's own skills live in `.claude/skills/` and load only in this repo: `pixibixi-wiki-article` (write or update an article), `wiki-fact-check` (verify one), `wiki-seo` (read a Search Console export). Skills for readers, linked from the `skill:` front matter, stay in the `wiki` plugin of PixiBixi/claude-skills.
+
 ## Project
 
 Personal knowledge base / wiki built with **MaterialX** (the maintained fork of MkDocs Material, `theme.name: materialx`) on **ProperDocs** (the maintained MkDocs 1.6 fork, `properdocs` CLI; it aliases `mkdocs.*` imports so plugins run unchanged), hosted at <https://wiki.jdelgado.fr/> via GitHub Pages. Content is 240+ Markdown files organized by SRE/infra topics.
