@@ -4,4 +4,5 @@ venv/
 .venv/
 .claude/*
 !.claude/wordlist-guard.json
+!.claude/skills/
 __pycache__/
