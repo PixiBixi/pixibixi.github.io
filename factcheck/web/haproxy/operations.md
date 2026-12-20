@@ -1,7 +1,7 @@
 ---
 article: docs/web/haproxy/operations.md
 checked: '2026-12-20'
-commit: 369e0eeffbf0ec65c269d55127924b8b906cfc03
+commit: f856d53d3b91358242c3d47d510a74d7dae70aae
 sources:
 - repo: haproxy
   path: doc/management.txt

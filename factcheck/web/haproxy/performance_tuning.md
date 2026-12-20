@@ -1,7 +1,7 @@
 ---
 article: docs/web/haproxy/performance_tuning.md
 checked: '2026-12-20'
-commit: d5870c70e4cdfdf8b438e88f12efd750f343d0c0
+commit: f856d53d3b91358242c3d47d510a74d7dae70aae
 sources:
 - repo: haproxy
   path: doc/configuration.txt

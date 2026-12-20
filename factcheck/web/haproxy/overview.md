@@ -1,7 +1,7 @@
 ---
 article: docs/web/haproxy/overview.md
 checked: '2026-12-20'
-commit: 053c2c1eddfa799945ced6794083a0909118f144
+commit: f856d53d3b91358242c3d47d510a74d7dae70aae
 sources:
 - repo: haproxy
   path: doc/configuration.txt
