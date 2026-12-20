@@ -1,6 +1,6 @@
 ---
 article: docs/web/haproxy/overview.md
-checked: '2026-11-29'
+checked: '2026-12-20'
 commit: 053c2c1eddfa799945ced6794083a0909118f144
 sources:
 - repo: haproxy
@@ -36,7 +36,29 @@ sources:
     v1.8-dev2)
   ref: origin/master
   commit: c2852d5b7c27fb93abc1cfb3246e6e172481ca17
-unpinned: 4
+- repo: haproxy
+  path: doc/configuration.txt
+  lines: 2370-2394 (chroot auto/opportunistic), 18846-18853 (bind http-hardening),
+    35240-35300 (http-hardening profiles), 35412-35424 (delete-underscore-in-header-name),
+    35435-35446 (delete-unregistered-header-fields)
+  ref: v3.5.0
+  commit: cf7df90c5e5f6e0629cfe1626be938c5739a8385
+- repo: haproxy
+  path: doc/management.txt
+  lines: 268-270 (-dHharden)
+  ref: v3.5.0
+  commit: cf7df90c5e5f6e0629cfe1626be938c5739a8385
+- repo: haproxy
+  path: src/cfgparse-global.c
+  lines: 166-195 (master-worker)
+  ref: v3.5.0
+  commit: cf7df90c5e5f6e0629cfe1626be938c5739a8385
+- repo: haproxy
+  path: src/tools.c
+  lines: 3355-3371 (trusted networks), 3389-3420 (is_ip_untrusted)
+  ref: v3.5.0
+  commit: cf7df90c5e5f6e0629cfe1626be938c5739a8385
+unpinned: 5
 ---
 
 # docs/web/haproxy/overview.md
@@ -78,3 +100,30 @@ Tous les runs en conteneurs jetables (`docker run --rm`), configs dans le scratc
 - Freshness: releases depuis la creation de l'article (3.4.0 publiee, 3.5-dev14 au 2026/11/25). Seul changement touchant une affirmation: cpu-policy `performance` par defaut depuis 3.3 (voir IMPRECISE l.126).
 
 Tally: claims=45 ERROR=1 OUTDATED=1 IMPRECISE=8
+
+## Passe 2026-12-20 : ajouts HAProxy 3.5 (commit f23befb3)
+
+Seules les lignes ajoutées par `f23befb3` ont été vérifiées, contre `v3.5.0` et un conteneur `haproxy:3.5` (3.5.1).
+
+Non sourcé (unpinned, +1) : `chroot /var/lib/haproxy` dans le package Debian et le `dev/log` créé par rsyslog (l.135, pas rejoué).
+
+| Severity | Line | Article | Actual |
+|---|---|---|---|
+| IMPRECISE (corrigé) | docs/web/haproxy/overview.md:221 | "`basic-web` est le plus strict des 3 profils fournis" et l'exemple `bind *:80 http-hardening basic-web`, sans autre avertissement | Exact, mais `basic-web` supprime aussi tous les headers `x-*` du client et tous les trailers, et rejette les méthodes avancées. `doc/configuration.txt:35285 @ v3.5.0` : `delete-unregistered-header-fields    on` (`off` dans `untrusted`), et `doc/configuration.txt:35435-35446 @ v3.5.0` : `Deletes from requests and responses any header field whose name starts with 'x-'`. Encadré ajouté l.223, validé par un test (voir plus bas). |
+| IMPRECISE (corrigé) | docs/web/haproxy/overview.md:227 | "une connexion qui vient d'une adresse non locale prend `untrusted`" | Ici, "local" inclut RFC1918, link-local et ULA IPv6. `src/tools.c:3355-3371 @ v3.5.0` (`10.0.0.0/8 private (RFC1918)`, `172.16.0.0/12`, `192.168.0.0/16`, `fc00::/7 unique local`). Derrière un LB en IP privée sans PROXY protocol, tout passe en `trusted`, donc sans contrôle. Confirmé par test : client `192.168.215.1` sans profil, rien n'est filtré. |
+| IMPRECISE (corrigé) | docs/web/haproxy/overview.md:87 | "Seule la variante `master-worker no-exit-on-failure` reste acceptée." | Seulement si le process est lancé avec `-W` ou `-Ws`. `src/cfgparse-global.c:182-184 @ v3.5.0` : `'%s %s' is only supported in master-worker mode. Use -W or -Ws in the startup script.` |
+
+### Vérifié, sans écart
+
+- Message de suppression de `master-worker` : texte identique à `src/cfgparse-global.c:178 @ v3.5.0`.
+- `chroot opportunistic` appliqué automatiquement en root sans directive, `chroot /` pour revenir en arrière : `doc/configuration.txt:2370-2394 @ v3.5.0`.
+- `haproxy -dHharden` : `doc/management.txt:268-270 @ v3.5.0`.
+- `bind` sans profil : `untrusted` pour une source non locale, sinon `trusted` : `doc/configuration.txt:18846-18853 @ v3.5.0`.
+- `trusted` est "all off", et `untrusted` supprime les headers qui contiennent un `_` (`delete-underscore-in-header-name on`) : `doc/configuration.txt:35240-35300 @ v3.5.0`.
+
+### Tests
+
+- `haproxy:3.5` (3.5.1-22fed85). Front `bind :8080 http-hardening basic-web` avec `option forwardfor` et `http-request set-header X-Added-By-Haproxy yes`, puis un écho de `%[req.hdrs]`. Requête curl avec `X-Request-ID`, `X-Forwarded-For: 203.0.113.7`, `X_Legacy` et `Custom-Header`. Côté backend : `x-request-id`, le `x-forwarded-for` du client et `x_legacy` sont supprimés ; `custom-header`, `x-added-by-haproxy` et le `x-forwarded-for` ajouté par HAProxy sont gardés.
+- Même front sans profil (`bind :8082`), client `192.168.215.1` : tous les headers sont gardés (`trusted`).
+
+Tally (passe 2026-12-20) : claims=9 ERROR=0 OUTDATED=0 IMPRECISE=3 (3 corrigés)

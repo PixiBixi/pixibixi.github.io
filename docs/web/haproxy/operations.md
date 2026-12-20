@@ -94,7 +94,7 @@ echo "show stat" | socat stdio /run/haproxy/admin.sock \
 
 ## Ajouter un backend sans reload
 
-Depuis la 3.4, on peut créer un backend complet depuis le socket, ce qui ne marchait jusque-là que pour les serveurs. Le backend hérite d'une section `defaults` nommée et naît non publié : aucune règle `use_backend` ne lui envoie de trafic avant le `publish`. En 3.4 la commande est encore expérimentale et la ligne commence par `experimental-mode on;`, elle n'en a plus besoin en 3.5.
+Depuis la 3.4, on peut créer un backend complet depuis le socket, ce qui ne marchait jusque-là que pour les serveurs. Le backend hérite d'une section `defaults` nommée et naît non publié : aucune règle `use_backend` ne lui envoie de trafic avant le `publish`. La commande n'est plus expérimentale depuis la 3.4.0, même si la doc livrée avec cette version porte encore la mention `[ EXPERIMENTAL ]` : pas besoin de `experimental-mode on`.
 
 ```bash
 socat -t10 /run/haproxy/admin.sock - <<< "add backend be_new from def_http mode http; add server be_new/web1 10.0.0.11:8080 check; enable health be_new/web1; enable server be_new/web1; publish backend be_new"

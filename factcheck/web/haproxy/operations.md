@@ -1,6 +1,6 @@
 ---
 article: docs/web/haproxy/operations.md
-checked: '2026-11-29'
+checked: '2026-12-20'
 commit: 369e0eeffbf0ec65c269d55127924b8b906cfc03
 sources:
 - repo: haproxy
@@ -34,6 +34,12 @@ sources:
   lines: 1870-1884, 2016-2079
   ref: origin/HEAD
   commit: 2fb64ba464a40d53ec6b9cebfc59040f62dd9abe
+- repo: haproxy
+  path: doc/management.txt
+  lines: 2638-2658 (purge), 3090 (unpublish backend), 4829-4850 (wait be-removable,
+    be-unknown)
+  ref: v3.5.0
+  commit: cf7df90c5e5f6e0629cfe1626be938c5739a8385
 unpinned: 4
 ---
 
@@ -82,3 +88,18 @@ Non sourcés (unpinned) : `True-Client-IP` chez Akamai et `Fastly-Client-IP` che
 - Script cron : non exécuté en entier (pas de systemd dans le conteneur) ; ses étapes ont été testées séparément (mode du fichier, `haproxy -c`, concaténation).
 
 Tally: claims=42 ERROR=2 OUTDATED=1 IMPRECISE=9
+
+## Passe 2026-12-20 : ajouts HAProxy 3.5 (commit f23befb3)
+
+Seules les lignes ajoutées par `f23befb3` ont été vérifiées, contre `v3.5.0`.
+
+| Severity | Line | Article | Actual |
+|---|---|---|---|
+| ERROR (régression, corrigé) | docs/web/haproxy/operations.md:97 | "En 3.4 la commande est encore expérimentale et la ligne commence par `experimental-mode on;`, elle n'en a plus besoin en 3.5." | Réintroduit l'OUTDATED de la passe 2026-11-29 (l.101 à l'époque). Le statut expérimental a été retiré avant la 3.4.0 : `git show 11bad0176` ("MINOR: proxy: remove the experimental status on dynamic backends", 2026-05-19), présent dans `v3.4-dev13` et `v3.4.0`. Seule la doc livrée avec la 3.4.0 garde par erreur `[ EXPERIMENTAL ]` (`doc/management.txt:1744 @ v3.4.0`), corrigée dans `doc/management.txt:1795 @ v3.5.0`. Le test de la passe précédente (3.4.7, `add backend` sans `experimental-mode on`) reste valable. |
+
+### Vérifié, sans écart
+
+- `purge all servers` met les serveurs en maintenance et les supprime une fois vides, `purge backend` supprime le backend en arrière-plan (l.107-110) : `doc/management.txt:2638-2658 @ v3.5.0`. `purge backend` exige que tous les serveurs soient déjà retirés ou marqués, d'où l'ordre `unpublish`, `purge all servers`, `purge backend` de l'exemple.
+- `wait 30s be-unknown be_new` (l.113) : `doc/management.txt:4829-4850 @ v3.5.0`.
+
+Tally (passe 2026-12-20) : claims=3 ERROR=1 OUTDATED=0 IMPRECISE=0

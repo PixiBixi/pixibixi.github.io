@@ -1,6 +1,6 @@
 ---
 article: docs/web/haproxy/performance_tuning.md
-checked: '2026-11-29'
+checked: '2026-12-20'
 commit: d5870c70e4cdfdf8b438e88f12efd750f343d0c0
 sources:
 - repo: haproxy
@@ -14,7 +14,17 @@ sources:
   lines: cpu-policy 2226 (default performance), tune.bufsize.small 4065
   ref: v3.3.0
   commit: 7832fb21fe2dd11ce44e996d8e86802731b871b2
-unpinned: 9
+- repo: haproxy
+  path: doc/configuration.txt
+  lines: tune.runqueue-depth 5922-5928, tune.comp.maxlevel 4629
+  ref: v3.5.0
+  commit: cf7df90c5e5f6e0629cfe1626be938c5739a8385
+- repo: haproxy
+  path: doc/configuration.txt
+  lines: tune.runqueue-depth 5513-5521
+  ref: v3.4.0
+  commit: 64a335366dc1bb5431e28a75e3a22e4226ac9b8f
+unpinned: 10
 ---
 
 # docs/web/haproxy/performance_tuning.md
@@ -66,3 +76,14 @@ Non sourcés (unpinned, 2) : les chiffres `openssl speed` C4a/C4d et les prix GC
 - Non rejoués : les sysctls et le comportement kernel (lus dans la doc et le code Linux, pas exécutés).
 
 Tally: claims=96 ERROR=2 OUTDATED=1 IMPRECISE=12
+
+## Passe 2026-12-20 : ajouts HAProxy 3.5 (commit f23befb3)
+
+Seules les lignes ajoutées par `f23befb3` ont été vérifiées, contre `v3.5.0` et `v3.4.0`.
+
+Non sourcé (unpinned, +1) : les tableaux SLZ/zlib (ratios, req/s, RSS) sont des mesures de l'auteur, pas rejouées dans cette passe.
+
+- `tune.runqueue-depth` à 280 par défaut depuis la 3.5, entre 35 et 280 selon le nombre de threads avant (l.764) : `doc/configuration.txt:5922-5928 @ v3.5.0` (`The default value is 280`) et `doc/configuration.txt:5513-5521 @ v3.4.0` (`The default value depends on the number of threads but sits between 35 and 280`). Sans écart.
+- "HAProxy 3.5 ne supporte toujours pas zstd" : aucune occurrence de `zstd` dans `doc/configuration.txt @ v3.5.0`. Sans écart.
+
+Tally (passe 2026-12-20) : claims=2 ERROR=0 OUTDATED=0 IMPRECISE=0, plus 1 bloc non rejoué

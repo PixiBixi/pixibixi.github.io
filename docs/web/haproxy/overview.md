@@ -84,7 +84,7 @@ ExecReload=/bin/kill -USR2 $MAINPID
 Avec cette unit, on n'a même pas besoin de toucher à `CONFIG` : il suffit de déposer les fichiers `.cfg` dans `/etc/haproxy/conf.d`. L'unit d'une distribution peut différer (celle de Debian ne passe pas `$CFGDIR`), on vérifie avec `systemctl cat haproxy`.
 
 !!! info "`master-worker` dans la config, fini en 3.5"
-    Le mode master-worker passe par `-W` ou `-Ws` sur la ligne de commande, jamais par la config. Une vieille config qui porte encore `master-worker` dans `global` ne démarre plus en 3.5 : *support for 'master-worker' was removed in version 3.5. Use -W or -Ws in the startup script instead.* Seule la variante `master-worker no-exit-on-failure` reste acceptée.
+    Le mode master-worker passe par `-W` ou `-Ws` sur la ligne de commande, jamais par la config. Une vieille config qui porte encore `master-worker` dans `global` ne démarre plus en 3.5 : *support for 'master-worker' was removed in version 3.5. Use -W or -Ws in the startup script instead.* Seule la variante `master-worker no-exit-on-failure` reste acceptée, et seulement si HAProxy est lancé avec `-W` ou `-Ws`.
 
 ## Configuration HAProxy
 
@@ -220,8 +220,11 @@ frontend http-in
 
 `basic-web` est le plus strict des 3 profils fournis et `trusted` désactive tous les contrôles.
 
+!!! warning "`basic-web` supprime les headers `X-*` du client"
+    En plus de ce que fait `untrusted`, `basic-web` supprime des requêtes entrantes tous les headers dont le nom commence par `x-` (`delete-unregistered-header-fields`), ainsi que tous les trailers. Il rejette aussi les méthodes avancées et les body ou `Upgrade` inattendus. Un `X-Request-ID` ou un `X-Forwarded-For` envoyé par le client disparaît donc, y compris celui d'un CDN placé devant HAProxy, qui porte la vraie IP du client. Ceux qu'HAProxy ajoute lui-même (`option forwardfor`, `http-request set-header`) ne sont pas touchés.
+
 !!! warning "Les headers avec un `_` disparaissent en 3.5"
-    Sans profil explicite, une connexion qui vient d'une adresse non locale prend `untrusted` : HAProxy rejette alors les headers multi-lignes, les caractères de contrôle, un `Content-Length` accompagné d'un `Transfer-Encoding`, et supprime les headers qui contiennent un `_`. Un client legacy qui envoie `X_Forwarded_For` perd donc ce header après la mise à jour.
+    Sans profil explicite, une connexion qui vient d'une adresse publique prend `untrusted`. Les adresses privées (RFC1918, link-local, ULA IPv6) et le loopback prennent `trusted`, qui ne contrôle rien : derrière un load balancer qui arrive en IP privée sans PROXY protocol, aucun contrôle ne s'applique. Avec `untrusted`, HAProxy rejette les headers multi-lignes, les caractères de contrôle, un `Content-Length` accompagné d'un `Transfer-Encoding`, et supprime les headers qui contiennent un `_`. Un client legacy qui envoie `X_Forwarded_For` perd donc ce header après la mise à jour.
 
 #### Exemple avancé : ACL
 
