@@ -62,11 +62,12 @@ On macOS, the `social` plugin needs `DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/li
   A bare `markdownlint-enable` without rule names re-enables ALL rules,
   overriding `.markdownlint.json` globals (including MD013).
 
-Four prek hooks run (`.pre-commit-config.yaml`):
+Five prek hooks run (`.pre-commit-config.yaml`), four on pre-commit and one on commit-msg:
 
 - `uv-lock` - keeps `uv.lock` in sync with `pyproject.toml`
 - `markdownlint-cli2` - on changed `.md` files, config `.markdownlint.json`
 - `check-code-blocks` - `.pre-commit-hooks/check_code_blocks.py`, on changed `.md` under `docs/`. Parses every `yaml` and `json` fence, and runs `promtool check rules` on blocks that are full Prometheus rule files. Catches snippets a reader would copy-paste and that cannot work. For a deliberately broken counter-example, put `<!-- check-code-blocks: skip -->` on the line before the fence. Run it by hand with `uv run python .pre-commit-hooks/check_code_blocks.py <file>` (bare `python3` lacks `yaml`).
+- `check-factcheck-ledger` (commit-msg) - `.pre-commit-hooks/check_factcheck_ledger.py`. Refuses a commit that stages an article under `docs/` without its ledger `factcheck/<path under docs>.md` (index pages, `about`, `tags`, `misc/sources` and `misc/useful_links` are exempt). A commit that changes no claim adds the trailer `Factcheck: skip`.
 - `convert-images-to-webp` - `.pre-commit-hooks/convert_to_webp.sh`, on staged JPEG/PNG under `docs/`. It converts, stages the `.webp`, deletes the original, then **exits 1 on purpose** - the first `git commit` always "fails", just re-run it. Needs `cwebp` (`brew install webp`).
 
 Rules are in `.markdownlint.json`:

@@ -1,7 +1,7 @@
 ---
 name: wiki-fact-check
 description: >-
-  Use before committing a new or rewritten PixiBixi wiki article, or when asked to verify an existing one: "vérifie l'article", "fact-check", "est-ce que c'est juste", "relis avant commit". Covers claim extraction, checking against upstream source code, a freshness pass since the article's date, running snippets, batch checks and re-checks from the factcheck ledger. Not for writing or rewording (pixibixi-wiki-article).
+  Use before committing any change that adds or alters a claim in a PixiBixi wiki article (a new article, a rewrite, or new sections such as "cover version X" in an existing one), or when asked to verify an article: "vérifie l'article", "fact-check", "est-ce que c'est juste", "relis avant commit". Covers claim extraction, checking against upstream source code, a freshness pass since the article's date, running snippets, batch checks and re-checks from the factcheck ledger. Not for writing or rewording (pixibixi-wiki-article).
 ---
 
 # Fact-checking a wiki article
@@ -13,7 +13,7 @@ The `yaml` and `json` fences are already checked by the wiki's `check-code-block
 ## Mode
 
 - One article, never checked: the workflow below.
-- Article with a `factcheck/` ledger entry: read `references/ledger.md` first, it narrows the pass to what moved.
+- Article with a `factcheck/` ledger entry: read the entry and `references/ledger.md` first. The entry narrows the pass to what moved, and its past findings must not come back in the new text.
 - More than 3 articles: read `references/batch.md`.
 
 ## Workflow
@@ -27,6 +27,7 @@ Copy this checklist and tick it as you go:
 - [ ] 4. Freshness pass since the date
 - [ ] 5. Run the snippets
 - [ ] 6. Write the report
+- [ ] 7. Write the ledger entry
 ```
 
 1. **Date.** Front matter, else `git log --diff-filter=A --format=%ad -- <file>`.
@@ -41,6 +42,7 @@ Copy this checklist and tick it as you go:
 4. **Freshness.** Fact-checking against the source misses what shipped after the article was written (5 of about 25 corrections on one CI article). For each tool, platform and API cited, read what changed since the date: releases (`gh api repos/<o>/<r>/releases --jq '.[] | select(.published_at > "<date>") | .tag_name'` or `git tag --sort=-creatordate` in the local clone), CHANGELOG, and for GitHub its changelog and deprecation notices. Skim titles, open only what touches a claim. Hunt the time-bound words: "en preview", "bientôt", "prévu", "annoncé", "aujourd'hui", "par défaut", a quoted error message, a future date. CI and platform articles age fastest: run this step on every re-read of those.
 5. **Run the snippets.** A command, config or script that can run in a throwaway container (`docker run --rm`, OrbStack) is run, not only read: one re-read found 4 bugs this way that source reading had missed.
 6. **Report**, in the format below.
+7. **Ledger.** Write or update `factcheck/<path under docs>.md` (`references/ledger.md`) in the same pass, then commit it in the same commit as the article fix. The `check-factcheck-ledger` commit-msg hook refuses an article commit without it. A commit that changes no claim (typo, SEO, link) adds the trailer `Factcheck: skip`.
 
 ## Report
 

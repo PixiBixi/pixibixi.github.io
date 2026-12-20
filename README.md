@@ -105,6 +105,11 @@ It reports `file:line` for anything a reader could not copy-paste. To keep a del
 broken counter-example, put `<!-- check-code-blocks: skip -->` on the line before the
 fence.
 
+The `check-factcheck-ledger` hook runs at `commit-msg`: a commit that changes an article
+must also stage its ledger `factcheck/<path under docs>.md`. For a typo, an SEO title or a
+link, add the trailer `Factcheck: skip` to the commit message instead. `prek install` sets
+up both hook types (`default_install_hook_types` in the config).
+
 `tests/search_e2e.py` drives the search UI in Chrome against a served build (Cmd+K palette, ranking, accents, keyboard navigation and `?h=` highlight, header search, home hero, 404 suggestions, light and dark). `--compare <url>` ranks the same queries on a second build and prints both top 3:
 
 ```sh

@@ -26,6 +26,6 @@ uv run scripts/factcheck_stale.py docs/...   # --fetch refreshes the source clon
 
 It lists the articles whose text changed since `commit`, and the pinned sources that gained upstream commits after `checked`. Re-check only those, and inside them only the changed lines, the claims citing a moved source, and the `unpinned` claims. An article without an entry gets a full pass.
 
-## After the fix commit
+## In the fix commit
 
-Rewrite the entry: new `checked` and `commit`, each source pinned to the full commit read, the new report as body.
+Rewrite the entry in the pass itself, and stage it with the article fix: new `checked`, each source pinned to the full commit read, the new report as body. `commit` names the fix commit, which does not exist yet when it is staged: set it right after the commit with a second, ledger-only commit, or leave the previous value, in which case `factcheck_stale.py` reports the article as changed until the next pass. A partial pass (only the lines a commit added) appends a dated section to the body instead of replacing it.
