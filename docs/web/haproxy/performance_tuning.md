@@ -761,7 +761,7 @@ global
 
 - `max-rst-at-once` (3.4+) : passé ce nombre de `RST_STREAM` traités d'un coup, la connexion part dans une file basse priorité. La doc conseille 1 à quelques unités contre les floods de `RST_STREAM` (rapid reset). Un utilisateur qui clique sur Stop ne perd que quelques millisecondes
 - `max-total-streams` (3.0+) : après ce nombre de requêtes, HAProxy envoie un `GOAWAY` et le client rouvre une connexion, peut-être vers un autre node. C'est utile quand les LBs scalent, sinon un client connecté depuis des heures reste collé au même. La doc dit qu'autour de 1000, le renouvellement est fréquent sans latence perceptible. Trop bas, on paye un handshake TLS de plus à chaque reconnexion. Certains outils de load test ne gèrent pas la reconnexion, donc on le coupe pendant un bench
-- `rq-load` (3.4+) : quand la run queue du thread dépasse la cible, HAProxy annonce moins de streams concurrents. `auto` prend `tune.runqueue-depth` comme cible, et `min` garde un plancher pour que le site reste utilisable sous charge (la doc conseille 5 à 15)
+- `rq-load` (3.4+) : quand la run queue du thread dépasse la cible, HAProxy annonce moins de streams concurrents. `auto` prend `tune.runqueue-depth` comme cible (280 par défaut depuis la 3.5, entre 35 et 280 selon le nombre de threads avant), et `min` garde un plancher pour que le site reste utilisable sous charge (la doc conseille 5 à 15)
 
 Ces anomalies HTTP/2 sont loguées une par stream par défaut. Pendant une attaque, `tune.h2.log-errors connection` (3.4+) ne logue plus que les erreurs qui ferment la connexion.
 
@@ -945,17 +945,33 @@ global
 | `raw-deflate` | Deflate sans enveloppe zlib, mieux supporté que `deflate` mais sans avantage sur gzip |
 | `identity` | Aucune compression, utile seulement pour du debug |
 
-HAProxy 3.3 ne supporte pas zstd. Pour servir du zstd, la compression se fait côté backend (nginx, application).
+HAProxy 3.5 ne supporte toujours pas zstd. Pour servir du zstd, la compression se fait côté backend (nginx, application).
 
 ### Niveau de compression
 
-`tune.comp.maxlevel` règle le niveau de compression gzip, de 1 (rapide, faible ratio) à 9 (lent, meilleur ratio). Le défaut est 1.
+`tune.comp.maxlevel` règle le niveau de compression, 1 par défaut. Son effet dépend de la lib avec laquelle HAProxy est compilé. Le build par défaut et les images Docker officielles utilisent SLZ, pas zlib : `haproxy -vv` affiche alors `Built with libslz for stateless compression`.
 
-- `1` : presque gratuit en CPU, avec un ratio de compression modeste
-- `4` ou `5` : bon compromis entre ratio et CPU pour la plupart des workloads
-- `9` : ratio à peine meilleur qu'en 4 ou 5, pour une consommation CPU bien plus forte
+- Avec zlib (`USE_ZLIB=1` à la compilation), c'est l'échelle classique de 1 à 9, et chaque cran se paye en CPU. Sur un HAProxy 3.5 limité à 1 CPU, le niveau 4 sert presque 2x moins de requêtes que le niveau 1
+- Avec SLZ jusqu'à la 3.4, le niveau ne change rien : de 1 à 9, les tailles mesurées sont identiques à quelques centaines d'octets près
+- Avec SLZ 1.4 (HAProxy 3.5), le niveau 2 et plus active un mode texte. Les types `text/*` en profitent dès le niveau 1, les autres seulement à partir de 2
 
-Sur un HAProxy à forte charge, rester entre 1 et 4. Le gain de bande passante entre le niveau 4 et le niveau 9 justifie rarement le coût CPU.
+SLZ compresse sans garder d'historique. Il coûte très peu de CPU, mais compresse moins bien que `gzip -1`. Voici les ratios mesurés sur une page HTML et sur des manifests de streaming :
+
+| Contenu | 3.4 | 3.5, niveau 1 | 3.5, niveau 2 | `gzip -1` |
+| ------- | --- | ------------- | ------------- | --------- |
+| Page HTML, 200 Ko (`text/html`) | 2,8x | 3,4x | 3,4x | 4,1x |
+| Manifest DASH, 590 Ko (`application/dash+xml`) | 4,9x | 4,4x | 5,4x | 10x |
+| Playlist HLS, 1,1 Mo (`application/vnd.apple.mpegurl`) | 15x | 15x | 14x | 23x |
+
+Passer en 3.5 ne fait donc pas gagner à tous les coups. Un type hors `text/*` comme `application/dash+xml` compresse moins bien qu'en 3.4 au niveau 1 par défaut, et il faut monter `tune.comp.maxlevel` à 2 pour faire mieux. SLZ fait ce choix pour la mémoire et le CPU. zlib garde environ 256 Ko d'état par réponse en cours de compression, SLZ quelques octets. Sur le même HAProxy 3.5 compilé avec l'une ou l'autre lib, 1 CPU et 1 000 connexions :
+
+| | SLZ niveau 1 | zlib niveau 1 | zlib niveau 4 |
+| --- | --- | --- | --- |
+| Requêtes/s (manifest DASH de 590 Ko) | 254 | 168 | 91 |
+| RSS en pic | 76 Mo | 334 Mo | 330 Mo |
+| Taille compressée du manifest | 135 Ko | 59 Ko | 45 Ko |
+
+zlib coûte donc environ 1,5x plus de CPU et 4x plus de RAM, pour 1,2 à 2,3x moins d'octets selon le contenu. Chez un cloud provider, l'egress coûte bien plus cher que ce CPU : compresser côté backend avec zlib ou brotli y reste souvent le meilleur choix.
 
 !!! warning
     La compression consomme du CPU. Si les backends compressent déjà (nginx, CDN), l'activer côté HAProxy ne sert à rien. HAProxy détecte un `Content-Encoding` existant et ne recompresse pas la réponse.

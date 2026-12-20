@@ -7,7 +7,7 @@ tags:
 # Reverse proxy: HAProxy
 
 !!! warning "Version HAProxy"
-    Les directives et options évoluent entre les versions majeures. Vérifiez toujours la version installée (`haproxy -v`) et consultez la [documentation officielle](https://docs.haproxy.org/3.4/management.html) correspondante. La dernière version stable est la **3.4**, une branche LTS comme la **3.2** (supportée jusqu'à environ Q2 2031 pour la 3.4, Q2 2030 pour la 3.2).
+    Les directives et options évoluent entre les versions majeures. Vérifiez toujours la version installée (`haproxy -v`) et consultez la [documentation officielle](https://docs.haproxy.org/3.5/management.html) correspondante. La dernière version stable est la **3.5**, une branche courte. Pour la production on reste sur une LTS, la **3.4** ou la **3.2** (supportées jusqu'à environ Q2 2031 pour la 3.4, Q2 2030 pour la 3.2).
 
 HAProxy est un reverse proxy optimisé pour les fortes charges créé en
 2000 par Willy Tarreau, un contributeur kernel. Ce dernier propose
@@ -83,6 +83,9 @@ ExecReload=/bin/kill -USR2 $MAINPID
 
 Avec cette unit, on n'a même pas besoin de toucher à `CONFIG` : il suffit de déposer les fichiers `.cfg` dans `/etc/haproxy/conf.d`. L'unit d'une distribution peut différer (celle de Debian ne passe pas `$CFGDIR`), on vérifie avec `systemctl cat haproxy`.
 
+!!! info "`master-worker` dans la config, fini en 3.5"
+    Le mode master-worker passe par `-W` ou `-Ws` sur la ligne de commande, jamais par la config. Une vieille config qui porte encore `master-worker` dans `global` ne démarre plus en 3.5 : *support for 'master-worker' was removed in version 3.5. Use -W or -Ws in the startup script instead.* Seule la variante `master-worker no-exit-on-failure` reste acceptée.
+
 ## Configuration HAProxy
 
 Pour rappel, avec une configuration splittée de HAProxy, il va lire les
@@ -123,10 +126,14 @@ en tant que root, mais en tant qu'haproxy.
     <!-- markdownlint-disable-next-line -->
     * SleepLessBeastie a écrit [un excellent article](https://sleeplessbeastie.eu/2020/01/29/how-to-use-haproxy-stats-socket/) sur la définition des privilèges et comment interagir avec l'API. Voir aussi [HAProxy : exploitation au quotidien](operations.md).
 * `daemon` permet de lancer HAProxy en tant que daemon.
+* Pas de `chroot` non plus. En 3.5 ça change le sort des logs, voir l'encadré plus bas.
 * Pas de `nbthread` ici : sans la directive, HAProxy démarre autant de threads que de CPU auxquels le process est bindé, ce qui suffit dans la plupart des cas. `nbthread`, `cpu-map` et `cpu-policy` sont détaillés dans [le guide de tuning](performance_tuning.md).
 * `ssl-default-bind-ciphers` configure les ciphers **TLS 1.2**. `ssl-default-bind-ciphersuites` configure les ciphers **TLS 1.3** (directive distincte, obligatoire pour couvrir les deux versions). `ssl-default-bind-options` configure les versions autorisées et options associées.
     <!-- markdownlint-disable-next-line -->
     * La fondation Mozilla propose un [configurateur](https://ssl-config.mozilla.org/#server=haproxy&version=3.4&config=intermediate) pour HAProxy 3.x. Le profil Intermediate est adapté pour une utilisation en production.
+
+!!! warning "Sans `chroot`, les logs `/dev/log` disparaissent en 3.5"
+    Lancé en root sans directive `chroot`, HAProxy 3.5 s'enferme de lui-même dans un répertoire vide et anonyme (`chroot opportunistic`). Les sockets UNIX qu'il contacte après le démarrage ne sont plus joignables, `/dev/log` compris : avec cette config, les logs disparaissent sans la moindre erreur. On ajoute `chroot /` pour garder l'ancien comportement, ou on logue en UDP (`log 127.0.0.1:514 local0`). Les packages Debian déclarent `chroot /var/lib/haproxy` et rsyslog y crée un `dev/log`, ils ne sont pas touchés.
 
 ### Defaults
 
@@ -202,6 +209,19 @@ frontend http-in
     bind *:80
     default_backend servers
 ```
+
+Depuis la 3.5, un `bind` applique un profil `http-hardening` au trafic qu'il reçoit. `haproxy -dHharden` affiche le contenu des profils, et on les choisit sur la ligne `bind` :
+
+```haproxy
+frontend http-in
+    bind *:80 http-hardening basic-web
+    default_backend servers
+```
+
+`basic-web` est le plus strict des 3 profils fournis et `trusted` désactive tous les contrôles.
+
+!!! warning "Les headers avec un `_` disparaissent en 3.5"
+    Sans profil explicite, une connexion qui vient d'une adresse non locale prend `untrusted` : HAProxy rejette alors les headers multi-lignes, les caractères de contrôle, un `Content-Length` accompagné d'un `Transfer-Encoding`, et supprime les headers qui contiennent un `_`. Un client legacy qui envoie `X_Forwarded_For` perd donc ce header après la mise à jour.
 
 #### Exemple avancé : ACL
 

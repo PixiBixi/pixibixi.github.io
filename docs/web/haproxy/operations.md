@@ -94,7 +94,7 @@ echo "show stat" | socat stdio /run/haproxy/admin.sock \
 
 ## Ajouter un backend sans reload
 
-En 3.4, on peut créer un backend complet depuis le socket, ce qui ne marchait jusque-là que pour les serveurs. Le backend hérite d'une section `defaults` nommée et naît non publié : aucune règle `use_backend` ne lui envoie de trafic avant le `publish`.
+Depuis la 3.4, on peut créer un backend complet depuis le socket, ce qui ne marchait jusque-là que pour les serveurs. Le backend hérite d'une section `defaults` nommée et naît non publié : aucune règle `use_backend` ne lui envoie de trafic avant le `publish`. En 3.4 la commande est encore expérimentale et la ligne commence par `experimental-mode on;`, elle n'en a plus besoin en 3.5.
 
 ```bash
 socat -t10 /run/haproxy/admin.sock - <<< "add backend be_new from def_http mode http; add server be_new/web1 10.0.0.11:8080 check; enable health be_new/web1; enable server be_new/web1; publish backend be_new"
@@ -103,6 +103,14 @@ socat -t10 /run/haproxy/admin.sock - <<< "add backend be_new from def_http mode 
 `add server` crée le serveur en maintenance et sans health check, d'où les 2 `enable`. Rien de tout ça ne survit à un reload : il faut reporter le backend dans `haproxy.cfg`.
 
 La suppression suit l'ordre inverse. `unpublish backend`, puis les serveurs comme dans [la section précédente](#mettre-un-node-en-maintenance), puis `wait 30s be-removable be_new` et `del backend be_new`. Un backend cité en dur par un `use_backend` ou qui déclare une stick-table ne peut pas être supprimé.
+
+En 3.5, `purge` évite d'attendre les dernières connexions à la main. `purge all servers be_new` met les serveurs en maintenance et les supprime dès qu'ils sont vides, `purge backend be_new` fait pareil pour le backend :
+
+```bash
+socat -t10 /run/haproxy/admin.sock - <<< "unpublish backend be_new; purge all servers be_new; purge backend be_new"
+```
+
+Pour recréer un backend du même nom juste après, `wait 30s be-unknown be_new` rend la main une fois la suppression en arrière-plan terminée.
 
 ## Autres commandes du socket
 
