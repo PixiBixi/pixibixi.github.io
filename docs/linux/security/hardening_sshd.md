@@ -138,6 +138,8 @@ Match Address *,!1.2.3.4,!10.20.30.40
 
 Avant d'appliquer un filtrage d'accès, on teste la règle avec `sshd -T -C user=admin,host=bastion,addr=1.2.3.4` : une erreur ici verrouille l'accès au serveur.
 
+Si on doit aussi donner accès à des machines en RDP ou VNC, un [bastion Guacamole](../../selfhost/guacamole.md) fait tout passer par le navigateur.
+
 Les variables d'environnement peuvent être définies par l'utilisateur via `~/.ssh/environment` ou l'option `environment=` d'une clef dans `authorized_keys`. Elles peuvent très largement altérer le comportement de certains programmes (LD_PRELOAD, LD_LIBRARY_PATH...). `PermitUserEnvironment no` l'interdit, c'est déjà la valeur par défaut, on peut l'écrire pour que ce soit explicite :
 
 ```bash

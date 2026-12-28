@@ -14,7 +14,7 @@ Parfois, il peut-être utile de logger les action utilisateurs, que ce
 soit pour vérifier que celui-ci ne casse pas tout ou alors pour
 « surveiller » tous les activités.
 
-Ce n'est pas de l'audit : `PROMPT_COMMAND` est une variable de l'environnement de l'utilisateur, il la désactive en une commande (`unset PROMPT_COMMAND`, `bash --norc`, un autre shell), une commande passée directement (`ssh host 'cmd'`, scp, sftp) n'affiche pas de prompt donc n'est pas loggée, et `logger` permet de forger de fausses lignes. Pour une vraie piste d'audit, on passe par auditd (règle sur `execve`) ou le session recording de sudo.
+Ce n'est pas de l'audit : `PROMPT_COMMAND` est une variable de l'environnement de l'utilisateur, il la désactive en une commande (`unset PROMPT_COMMAND`, `bash --norc`, un autre shell), une commande passée directement (`ssh host 'cmd'`, scp, sftp) n'affiche pas de prompt donc n'est pas loggée, et `logger` permet de forger de fausses lignes. Pour une vraie piste d'audit, on passe par auditd (règle sur `execve`) ou le session recording de sudo. On peut aussi passer par un [bastion comme Guacamole](../../selfhost/guacamole.md), qui sait enregistrer la session SSH hors du serveur cible.
 
 Tout d'abord, il y a 2 moyens de logger les actions :
 

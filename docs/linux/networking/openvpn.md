@@ -20,6 +20,8 @@ Pourquoi installer un serveur VPN ? Éviter la surveillance, contourner les géo
 
 OpenVPN + easy-rsa v3 sur Debian/Ubuntu. PKI complète, config serveur et client `.ovpn` prêt à l'emploi.
 
+Si le but est seulement d'atteindre quelques serveurs en SSH ou RDP, un [bastion Guacamole](../../selfhost/guacamole.md) évite d'installer un client VPN sur chaque poste.
+
 ## Installation
 
 Pour installer OpenVPN, rien de plus simple. On installe aussi easy-rsa pour la gestion des certificats - il reste ensuite quelques étapes avant d'avoir quelque chose de fonctionnel :
