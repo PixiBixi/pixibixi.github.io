@@ -412,7 +412,7 @@ Le plan complet est ci-dessous, sinon la recherche fait le job.
 - [Gérer son serveur en ligne via Ajenti](selfhost/ajenti.md)
 - [Streamer sa musique depuis Koel](selfhost/koel.md)
 - [Partager ses fichiers avec H5ai](selfhost/h5ai.md)
-- [Guacamole : l'outil idéal pour établir des sessions RDP, SSH et VNC](selfhost/guacamole.md)
+- [Apache Guacamole : un bastion RDP, SSH et VNC dans le navigateur](selfhost/guacamole.md)
 
 ### Torrent
 
