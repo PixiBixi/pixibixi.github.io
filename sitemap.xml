@@ -2,7 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://wiki.jdelgado.fr/</loc>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>2026-12-28</lastmod>
   </url>
   <url>
     <loc>https://wiki.jdelgado.fr/about/</loc>
@@ -578,7 +578,7 @@
   </url>
   <url>
     <loc>https://wiki.jdelgado.fr/linux/networking/openvpn/</loc>
-    <lastmod>2026-11-10</lastmod>
+    <lastmod>2026-12-28</lastmod>
   </url>
   <url>
     <loc>https://wiki.jdelgado.fr/linux/networking/openvpn_v6/</loc>
@@ -594,7 +594,7 @@
   </url>
   <url>
     <loc>https://wiki.jdelgado.fr/linux/security/hardening_sshd/</loc>
-    <lastmod>2026-10-26</lastmod>
+    <lastmod>2026-12-28</lastmod>
   </url>
   <url>
     <loc>https://wiki.jdelgado.fr/linux/security/ipset/</loc>
@@ -638,7 +638,7 @@
   </url>
   <url>
     <loc>https://wiki.jdelgado.fr/linux/security/ssh_log_commands/</loc>
-    <lastmod>2026-11-10</lastmod>
+    <lastmod>2026-12-28</lastmod>
   </url>
   <url>
     <loc>https://wiki.jdelgado.fr/linux/security/subfinder/</loc>
